@@ -1,5 +1,6 @@
 import streamlit as st
 import streamlit.components.v1 as components
+import html
 import math
 import random
 
@@ -318,9 +319,24 @@ st.markdown("""
 
 /* CALCULATOR */
 
-.calculator-container {
-    max-width: 430px;
-    margin: auto;
+.st-key-card_calc {
+    max-width: 460px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* keep the 4-column keypad on ONE row, even on phones */
+
+.st-key-card_calc [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+}
+
+.st-key-card_calc [data-testid="stColumn"],
+.st-key-card_calc [data-testid="column"] {
+    min-width: 0 !important;
+    width: auto !important;
+    flex: 1 1 0 !important;
 }
 
 .calculator-display {
@@ -345,8 +361,9 @@ st.markdown("""
     word-break: break-all;
 }
 
-.calculator-container .stButton > button {
+.st-key-card_calc .stButton > button {
     width: 100%;
+    padding: 0;
     min-height: 70px;
 
     font-size: 26px;
@@ -361,9 +378,9 @@ st.markdown("""
 
 @media (max-width: 600px) {
 
-    .calculator-container {
+    .st-key-card_calc {
         width: 100%;
-        padding: 0 3px;
+        padding: 16px 8px;
     }
 
     .calculator-display {
@@ -372,7 +389,7 @@ st.markdown("""
         padding: 14px 12px;
     }
 
-    .calculator-container .stButton > button {
+    .st-key-card_calc .stButton > button {
         min-height: 55px;
         font-size: 20px;
     }
@@ -382,7 +399,8 @@ st.markdown("""
    SHARED "PANEL" LOOK FOR EVERY APP PAGE
    ========================================================= */
 
-.f1-card {
+.f1-card,
+[class*="st-key-card_"] {
     background: linear-gradient(
         160deg,
         rgba(30, 30, 30, 0.75) 0%,
@@ -405,7 +423,8 @@ st.markdown("""
     overflow: hidden;
 }
 
-.f1-card::before {
+.f1-card::before,
+[class*="st-key-card_"]::before {
     content: "";
     position: absolute;
     top: 0;
@@ -618,6 +637,115 @@ h1, h2, h3 {
     border-right: 1px solid rgba(225, 6, 0, 0.35);
 }
 
+
+/* =========================================================
+   GUESS THE NUMBER MINIGAME
+   ========================================================= */
+
+@keyframes victoryGlow {
+    0%, 100% {
+        box-shadow: 0 0 18px rgba(255, 210, 74, 0.25), 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 40px rgba(255, 210, 74, 0.6), 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+}
+
+.victory-card,
+.dnf-card {
+    text-align: center;
+    border-radius: 16px;
+    padding: 0 20px 24px 20px;
+    margin-bottom: 18px;
+    overflow: hidden;
+}
+
+.victory-card {
+    background: linear-gradient(160deg, rgba(70, 52, 0, 0.85) 0%, rgba(10, 10, 10, 0.92) 100%);
+    border: 2px solid #d9a400;
+    animation: victoryGlow 2.4s ease-in-out infinite;
+}
+
+.dnf-card {
+    background: linear-gradient(160deg, rgba(70, 0, 0, 0.75) 0%, rgba(10, 10, 10, 0.92) 100%);
+    border: 2px solid #e10600;
+    box-shadow: 0 0 24px rgba(225, 6, 0, 0.3);
+}
+
+.card-flag-strip {
+    height: 14px;
+    margin: 0 -20px 18px -20px;
+
+    background-color: #1a1a1a;
+    background-image:
+        linear-gradient(45deg, #e8e8e8 25%, transparent 25%),
+        linear-gradient(-45deg, #e8e8e8 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e8e8e8 75%),
+        linear-gradient(-45deg, transparent 75%, #e8e8e8 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0px;
+}
+
+.result-title {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+}
+
+.victory-card .result-title {
+    color: #ffd24a;
+    text-shadow: 0 0 18px rgba(255, 210, 74, 0.55);
+}
+
+.dnf-card .result-title {
+    color: #ff5c48;
+    text-shadow: 0 0 18px rgba(225, 6, 0, 0.6);
+}
+
+.victory-card .driver-number {
+    color: #ffd24a;
+    text-shadow: 0 0 22px rgba(255, 210, 74, 0.6);
+    font-size: 64px;
+    margin: 8px 0;
+}
+
+.dnf-card .driver-number {
+    font-size: 64px;
+    margin: 8px 0;
+}
+
+.radio-hint {
+    background: rgba(225, 6, 0, 0.10);
+    border-left: 4px solid #e10600;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 8px 0 12px 0;
+    font-weight: 600;
+}
+
+.radio-hint.warn {
+    background: rgba(255, 210, 74, 0.10);
+    border-left-color: #ffd24a;
+}
+
+.lap-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    font-weight: 600;
+}
+
+.lap-row.win {
+    background: rgba(255, 210, 74, 0.15);
+    border: 1px solid #d9a400;
+}
+
 </style>
 
 <div class="f1-racing-stripes"></div>
@@ -655,8 +783,8 @@ FUN_FACTS = [
     "Sebastian Vettel won four consecutive World Championships "
     "with Red Bull from 2010 to 2013.",
 
-    "Nigel Mansell is one of the only drivers in history to hold "
-    "the F1 and IndyCar titles back to back.",
+    "Nigel Mansell is the only driver to have held the F1 World "
+    "Championship and the IndyCar title at the same time.",
 
     "Alain Prost was nicknamed 'The Professor' for his precise, "
     "calculated approach to racing.",
@@ -673,11 +801,11 @@ FUN_FACTS = [
     "Fernando Alonso won back-to-back World Championships in "
     "2005 and 2006 with Renault.",
 
-    "The number '1' is reserved for the reigning World Champion, "
-    "though most choose to keep their permanent number instead.",
+    "The reigning World Champion is entitled to race with the "
+    "number 1, but can choose to keep their permanent number instead.",
 
-    "Charles Leclerc secured his first F1 pole position at the "
-    "circuit named after his hometown, Monaco.",
+    "Monaco-born Charles Leclerc took his first F1 pole position "
+    "at the 2019 Bahrain Grand Prix.",
 ]
 
 if "fun_fact_index" not in st.session_state:
@@ -814,15 +942,23 @@ TETRIS_HTML = """
         }
 
         lock() {
+            let overflow = false;
+
             this.shape.forEach((row, y) => {
                 row.forEach((val, x) => {
                     if (val) {
                         const gy = this.pos.y + y;
                         const gx = this.pos.x + x;
                         if (gy >= 0) this.grid[gy][gx] = val;
+                        else overflow = true;
                     }
                 });
             });
+
+            if (overflow) {
+                this.gameOver = true;
+                return;
+            }
 
             this.clearRows();
             this.spawn();
@@ -1024,6 +1160,13 @@ with st.sidebar:
 if "page" not in st.session_state:
     st.session_state.page = "home"
 
+# GUESS THE NUMBER STATE
+
+if "gtn_stage" not in st.session_state:
+    st.session_state.gtn_stage = "setup"          # setup | play | won | lost
+    st.session_state.gtn_difficulty = "Normal"
+    st.session_state.gtn_total_guesses = 10
+
 # =========================================================
 # CALCULATOR STATE
 # =========================================================
@@ -1107,7 +1250,21 @@ def press_decimal():
 
 def press_operator(operator):
 
+    if st.session_state.calc_display == "Error":
+        return
+
     current = float(st.session_state.calc_display)
+
+    # Changed your mind about the operator (e.g. "5 +" then "×")?
+    # Just swap it - don't calculate 5 + 5 by accident.
+
+    if (
+        st.session_state.calc_first_number is not None
+        and st.session_state.calc_operator is not None
+        and st.session_state.calc_new_number
+    ):
+        st.session_state.calc_operator = operator
+        return
 
     if st.session_state.calc_first_number is not None:
 
@@ -1196,7 +1353,7 @@ def delete_number():
 
 def plus_minus():
 
-    if st.session_state.calc_display == "0":
+    if st.session_state.calc_display in ("0", "Error"):
         return
 
     if st.session_state.calc_display.startswith("-"):
@@ -1214,22 +1371,76 @@ def plus_minus():
 
 def percentage():
 
-    try:
+    if st.session_state.calc_display == "Error":
+        return
 
-        number = float(st.session_state.calc_display)
+    number = float(st.session_state.calc_display) / 100
 
-        number = number / 100
+    st.session_state.calc_display = format_result(number)
+    st.session_state.calc_new_number = True
 
-        st.session_state.calc_display = format_result(number)
 
-    except:
+# =========================================================
+# SHARED HELPERS
+# =========================================================
 
-        st.session_state.calc_display = "Error"
+def card(name):
+    """
+    A real Streamlit container styled like an F1 panel.
+
+    (Opening a <div> in one st.markdown() and closing it in another does NOT
+    wrap the widgets in between, so containers are used instead.)
+    """
+
+    return st.container(key=f"card_{name}")
+
+
+def goto_page(page):
+
+    st.session_state.page = page
+
+
+def back_to_home_button():
+
+    st.divider()
+
+    st.button(
+        "⬅️ Back to Home",
+        use_container_width=True,
+        on_click=goto_page,
+        args=("home",)
+    )
+
+
+def section_label(text):
+
+    st.markdown(
+        f'<div style="font-weight:800; font-size:16px; color:#e10600; '
+        f'text-transform:uppercase; letter-spacing:1px; '
+        f'margin-bottom:4px;">{text}</div>',
+        unsafe_allow_html=True
+    )
 
 
 # =========================================================
 # HOME PAGE
 # =========================================================
+
+def new_fun_fact():
+
+    other_facts = [
+        i for i in range(len(FUN_FACTS))
+        if i != st.session_state.fun_fact_index
+    ]
+
+    st.session_state.fun_fact_index = random.choice(other_facts)
+
+
+def open_guess_game():
+
+    st.session_state.gtn_stage = "setup"
+    st.session_state.page = "guess"
+
 
 def home_page():
 
@@ -1237,7 +1448,7 @@ def home_page():
 
     st.write(
         "Your F1-themed student website for quizzes, "
-        "calculations, grades and your profile."
+        "calculations, grades, your profile and a number-guessing minigame."
     )
 
     st.divider()
@@ -1248,35 +1459,41 @@ def home_page():
 
     with col1:
 
-        if st.button(
+        st.button(
             "🏆 Quiz Master",
-            use_container_width=True
-        ):
-            st.session_state.page = "quiz_setup"
-            st.rerun()
+            use_container_width=True,
+            on_click=goto_page,
+            args=("quiz_setup",)
+        )
 
-        if st.button(
+        st.button(
             "🧮 Calculator",
-            use_container_width=True
-        ):
-            st.session_state.page = "calculator"
-            st.rerun()
+            use_container_width=True,
+            on_click=goto_page,
+            args=("calculator",)
+        )
 
     with col2:
 
-        if st.button(
+        st.button(
             "📊 Grade Calculator",
-            use_container_width=True
-        ):
-            st.session_state.page = "grades"
-            st.rerun()
+            use_container_width=True,
+            on_click=goto_page,
+            args=("grades",)
+        )
 
-        if st.button(
+        st.button(
             "👤 My Profile",
-            use_container_width=True
-        ):
-            st.session_state.page = "profile"
-            st.rerun()
+            use_container_width=True,
+            on_click=goto_page,
+            args=("profile",)
+        )
+
+    st.button(
+        "🔢 Guess the Number",
+        use_container_width=True,
+        on_click=open_guess_game
+    )
 
     st.markdown('<div class="f1-flag-divider"></div>', unsafe_allow_html=True)
 
@@ -1298,14 +1515,11 @@ def home_page():
         unsafe_allow_html=True
     )
 
-    if st.button(
+    st.button(
         "🎲 New Fact",
-        use_container_width=True
-    ):
-        st.session_state.fun_fact_index = random.randrange(
-            len(FUN_FACTS)
-        )
-        st.rerun()
+        use_container_width=True,
+        on_click=new_fun_fact
+    )
 
 
 # =========================================================
@@ -1316,194 +1530,169 @@ def profile_page():
 
     st.title("👤 My Profile")
 
-    st.markdown('<div class="f1-card">', unsafe_allow_html=True)
+    with card("profile"):
 
-    st.write("Fill in your information below!")
+        st.write("Fill in your information below!")
 
-    name = st.text_input("Name")
-    age = st.number_input(
-        "Age",
-        min_value=1,
-        max_value=100,
-        step=1
-    )
+        name = st.text_input("Name").strip()
 
-    school = st.text_input("School")
-    subject = st.text_input("Favorite subject")
-    hobby = st.text_input("Favorite hobby")
+        age = st.number_input(
+            "Age",
+            min_value=1,
+            max_value=100,
+            step=1
+        )
 
-    if st.button(
-        "✨ Create My Profile",
-        use_container_width=True
-    ):
+        school = st.text_input("School").strip()
+        subject = st.text_input("Favorite subject").strip()
+        hobby = st.text_input("Favorite hobby").strip()
 
-        if name and school and subject and hobby:
+        if st.button(
+            "✨ Create My Profile",
+            use_container_width=True
+        ):
 
-            st.success("Profile created!")
+            if name and school and subject and hobby:
 
-            st.markdown(
-                f"""
-                <div class="f1-card">
-                    <div class="driver-card-header">
-                        <div class="driver-number">#{int(age):02d}</div>
-                        <div class="driver-name">{name}</div>
-                    </div>
-                    <div class="f1-flag-divider"></div>
-                    <div class="chip-row">
-                        <div class="chip">🏫 {school}</div>
-                        <div class="chip">📚 {subject}</div>
-                        <div class="chip">🎮 {hobby}</div>
-                        <div class="chip">🎂 Age {age}</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+                st.session_state.profile = {
+                    "name": name,
+                    "age": int(age),
+                    "school": school,
+                    "subject": subject,
+                    "hobby": hobby
+                }
 
-        else:
+            else:
 
-            st.warning(
-                "Please fill in all the information."
-            )
+                st.session_state.pop("profile", None)
 
-    st.markdown('</div>', unsafe_allow_html=True)
+                st.warning(
+                    "Please fill in all the information."
+                )
 
-    st.divider()
+    # The profile lives in session state so it doesn't vanish the moment
+    # you touch another widget. Text is escaped so "<" can't break the card.
 
-    if st.button(
-        "⬅️ Back to Home",
-        use_container_width=True
-    ):
+    profile = st.session_state.get("profile")
 
-        st.session_state.page = "home"
-        st.rerun()
+    if profile:
 
-
-# =========================================================
-# CALCULATOR PAGE
-# =========================================================
-
-def calculator_page():
-
-    st.title("🧮 Pit Lane Calculator")
-
-    st.markdown(
-        '<div class="f1-card"><div class="calculator-container">',
-        unsafe_allow_html=True
-    )
-
-    # OPERATOR STATUS BADGE
-
-    if st.session_state.calc_operator is not None:
+        st.success("Profile created!")
 
         st.markdown(
             f"""
-            <div class="chip-row" style="margin-bottom: 10px;">
-                <div class="chip">
-                    {format_result(st.session_state.calc_first_number)}
-                    {st.session_state.calc_operator}
+            <div class="f1-card">
+                <div class="driver-card-header">
+                    <div class="driver-number">#{profile["age"]:02d}</div>
+                    <div class="driver-name">{html.escape(profile["name"])}</div>
+                </div>
+                <div class="f1-flag-divider"></div>
+                <div class="chip-row">
+                    <div class="chip">🏫 {html.escape(profile["school"])}</div>
+                    <div class="chip">📚 {html.escape(profile["subject"])}</div>
+                    <div class="chip">🎮 {html.escape(profile["hobby"])}</div>
+                    <div class="chip">🎂 Age {profile["age"]}</div>
                 </div>
             </div>
             """,
             unsafe_allow_html=True
         )
 
-    # DISPLAY
+    back_to_home_button()
 
-    st.markdown(
-        f"""
-        <div class="calculator-display">
-            {st.session_state.calc_display}
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
 
-    # NORMAL CALCULATOR GRID
+# =========================================================
+# CALCULATOR PAGE
+# =========================================================
 
-    rows = [
+def handle_calc_key(key):
 
-        ["AC", "±", "%", "÷"],
+    if key.isdigit():
+        press_number(key)
 
-        ["7", "8", "9", "×"],
+    elif key == ".":
+        press_decimal()
 
-        ["4", "5", "6", "−"],
+    elif key in ["+", "−", "×", "÷"]:
+        press_operator(key)
 
-        ["1", "2", "3", "+"],
+    elif key == "=":
+        press_equals()
 
-        ["0", ".", "⌫", "="]
+    elif key == "AC":
+        clear_calculator()
 
-    ]
+    elif key == "⌫":
+        delete_number()
 
-    for row_number, row in enumerate(rows):
+    elif key == "±":
+        plus_minus()
 
-        cols = st.columns(4)
+    elif key == "%":
+        percentage()
 
-        for column_number, button in enumerate(row):
 
-            with cols[column_number]:
+def calculator_page():
 
-                clicked = st.button(
-                    button,
-                    key=f"calc_{row_number}_{column_number}",
-                    use_container_width=True
-                )
+    st.title("🧮 Pit Lane Calculator")
 
-                if clicked:
+    with card("calc"):
 
-                    if button.isdigit():
+        # OPERATOR STATUS BADGE
 
-                        press_number(button)
+        if st.session_state.calc_operator is not None:
 
-                    elif button == ".":
+            st.markdown(
+                f"""
+                <div class="chip-row" style="margin-bottom: 10px;">
+                    <div class="chip">
+                        {format_result(st.session_state.calc_first_number)}
+                        {st.session_state.calc_operator}
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
-                        press_decimal()
+        # DISPLAY
 
-                    elif button in [
-                        "+",
-                        "−",
-                        "×",
-                        "÷"
-                    ]:
+        st.markdown(
+            f"""
+            <div class="calculator-display">
+                {st.session_state.calc_display}
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-                        press_operator(button)
+        # KEYPAD (buttons use callbacks, so the display above is always
+        # drawn from the already-updated state)
 
-                    elif button == "=":
+        rows = [
+            ["AC", "±", "%", "÷"],
+            ["7", "8", "9", "×"],
+            ["4", "5", "6", "−"],
+            ["1", "2", "3", "+"],
+            ["0", ".", "⌫", "="]
+        ]
 
-                        press_equals()
+        for row_number, row in enumerate(rows):
 
-                    elif button == "AC":
+            cols = st.columns(4)
 
-                        clear_calculator()
+            for column_number, key in enumerate(row):
 
-                    elif button == "⌫":
+                with cols[column_number]:
 
-                        delete_number()
+                    st.button(
+                        key,
+                        key=f"calc_{row_number}_{column_number}",
+                        use_container_width=True,
+                        on_click=handle_calc_key,
+                        args=(key,)
+                    )
 
-                    elif button == "±":
-
-                        plus_minus()
-
-                    elif button == "%":
-
-                        percentage()
-
-                    st.rerun()
-
-    st.markdown(
-        "</div></div>",
-        unsafe_allow_html=True
-    )
-
-    st.divider()
-
-    if st.button(
-        "⬅️ Back to Home",
-        use_container_width=True
-    ):
-
-        st.session_state.page = "home"
-        st.rerun()
+    back_to_home_button()
 
 
 # =========================================================
@@ -1514,55 +1703,51 @@ def grades_page():
 
     st.title("📊 Grade Calculator")
 
-    st.markdown('<div class="f1-card">', unsafe_allow_html=True)
+    with card("grades"):
 
-    st.write(
-        "Enter your subjects and marks."
-    )
+        st.write("Enter your subjects and marks.")
 
-    number_of_subjects = st.number_input(
-        "Number of subjects",
-        min_value=1,
-        max_value=10,
-        value=5,
-        step=1
-    )
-
-    subjects = []
-
-    total = 0
-
-    for i in range(int(number_of_subjects)):
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            subject_name = st.text_input(
-                f"Subject {i + 1}",
-                key=f"subject_{i}"
+        number_of_subjects = int(
+            st.number_input(
+                "Number of subjects",
+                min_value=1,
+                max_value=10,
+                value=5,
+                step=1
             )
-
-        with col2:
-
-            mark = st.number_input(
-                f"Mark {i + 1}",
-                min_value=0,
-                max_value=100,
-                value=0,
-                key=f"mark_{i}"
-            )
-
-        subjects.append(
-            (subject_name, mark)
         )
 
-        total += mark
+        total = 0
 
-    if st.button(
-        "📈 Calculate Grades",
-        use_container_width=True
-    ):
+        for i in range(number_of_subjects):
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                st.text_input(
+                    f"Subject {i + 1}",
+                    key=f"subject_{i}"
+                )
+
+            with col2:
+
+                mark = st.number_input(
+                    f"Mark {i + 1}",
+                    min_value=0,
+                    max_value=100,
+                    value=0,
+                    key=f"mark_{i}"
+                )
+
+            total += mark
+
+        calculate = st.button(
+            "📈 Calculate Grades",
+            use_container_width=True
+        )
+
+    if calculate:
 
         average = total / number_of_subjects
 
@@ -1627,25 +1812,11 @@ def grades_page():
 
         st.divider()
 
-        st.subheader(
-            "🎮 Terraria Tip"
-        )
+        st.subheader("🎮 Terraria Tip")
 
-        st.info(
-            "Build a safe base before exploring dangerous areas!"
-        )
+        st.info("Build a safe base before exploring dangerous areas!")
 
-    st.markdown('</div>', unsafe_allow_html=True)
-
-    st.divider()
-
-    if st.button(
-        "⬅️ Back to Home",
-        use_container_width=True
-    ):
-
-        st.session_state.page = "home"
-        st.rerun()
+    back_to_home_button()
 
 
 # =========================================================
@@ -1656,98 +1827,75 @@ def quiz_setup_page():
 
     st.title("🏆 F1 Quiz Master")
 
-    st.write(
-        "Create your own quiz!"
+    st.write("Create your own quiz!")
+
+    number_of_questions = int(
+        st.number_input(
+            "Number of questions",
+            min_value=1,
+            max_value=20,
+            value=5,
+            step=1
+        )
     )
-
-    number_of_questions = st.number_input(
-        "Number of questions",
-        min_value=1,
-        max_value=20,
-        value=5,
-        step=1
-    )
-
-    if "quiz_questions" not in st.session_state:
-
-        st.session_state.quiz_questions = []
 
     questions = []
 
-    for i in range(int(number_of_questions)):
+    for i in range(number_of_questions):
 
-        st.markdown(f'<div class="f1-card">', unsafe_allow_html=True)
+        with card(f"setup_{i}"):
 
-        st.markdown(
-            f'<div style="font-weight:800; font-size:18px; '
-            f'color:#e10600; text-transform:uppercase; '
-            f'letter-spacing:1px;">🏁 Question {i + 1}</div>',
-            unsafe_allow_html=True
-        )
+            section_label(f"🏁 Question {i + 1}")
 
-        question = st.text_input(
-            "Question",
-            key=f"quiz_question_{i}"
-        )
-
-        choices = []
-
-        for j in range(4):
-
-            choice = st.text_input(
-                f"Choice {j + 1}",
-                key=f"quiz_choice_{i}_{j}"
+            question = st.text_input(
+                "Question",
+                key=f"quiz_question_{i}"
             )
 
-            choices.append(choice)
+            choices = [
+                st.text_input(
+                    f"Choice {j + 1}",
+                    key=f"quiz_choice_{i}_{j}"
+                )
+                for j in range(4)
+            ]
 
-        correct = st.selectbox(
-            "Correct answer",
-            [1, 2, 3, 4],
-            key=f"quiz_correct_{i}"
-        )
+            correct = st.selectbox(
+                "Correct answer",
+                [1, 2, 3, 4],
+                key=f"quiz_correct_{i}"
+            )
 
         questions.append({
-            "question": question,
-            "choices": choices,
+            "question": question.strip(),
+            "choices": [c.strip() for c in choices],
             "correct": correct - 1
         })
-
-        st.markdown('</div>', unsafe_allow_html=True)
 
     if st.button(
         "🏁 Start Quiz",
         use_container_width=True
     ):
 
-        valid = True
-
-        for q in questions:
-
-            if not q["question"]:
-
-                valid = False
-
-            if any(
-                choice == ""
-                for choice in q["choices"]
-            ):
-
-                valid = False
+        valid = all(
+            q["question"] and all(q["choices"])
+            for q in questions
+        )
 
         if valid:
 
+            # forget radio selections left over from an earlier quiz
+
+            for key in [
+                k for k in st.session_state
+                if str(k).startswith("answer_")
+            ]:
+                del st.session_state[key]
+
             st.session_state.quiz_questions = questions
-
-            st.session_state.quiz_answers = [
-                None
-                for _ in questions
-            ]
-
+            st.session_state.quiz_answers = [None] * len(questions)
             st.session_state.quiz_current = 0
-
             st.session_state.quiz_finished = False
-
             st.session_state.page = "quiz"
 
             st.rerun()
@@ -1758,66 +1906,73 @@ def quiz_setup_page():
                 "Please fill in every question and choice."
             )
 
-    if st.button(
-        "⬅️ Back to Home",
-        use_container_width=True
-    ):
-
-        st.session_state.page = "home"
-        st.rerun()
+    back_to_home_button()
 
 
 # =========================================================
 # QUIZ PAGE
 # =========================================================
 
+def quiz_step(delta):
+
+    st.session_state.quiz_current += delta
+
+
+def quiz_finish():
+
+    st.session_state.quiz_finished = True
+    st.session_state.page = "quiz_results"
+
+
 def quiz_page():
 
     questions = st.session_state.quiz_questions
-
     current = st.session_state.quiz_current
-
     question = questions[current]
 
     st.title("🏎️ F1 Quiz")
 
-    st.progress(
-        (current + 1) / len(questions)
-    )
+    st.progress((current + 1) / len(questions))
 
-    st.markdown('<div class="f1-card">', unsafe_allow_html=True)
+    with card("quiz"):
 
-    st.markdown(
-        f'<div style="letter-spacing:2px; opacity:0.7; '
-        f'text-transform:uppercase; font-size:13px;">'
-        f'Lap {current + 1} of {len(questions)}</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        f'<div style="font-size:22px; font-weight:800; margin:6px 0 16px 0;">'
-        f'{question["question"]}</div>',
-        unsafe_allow_html=True
-    )
-
-    current_answer = st.session_state.quiz_answers[current]
-
-    selected = st.radio(
-        "Choose an answer:",
-        question["choices"],
-        index=current_answer
-        if current_answer is not None
-        else None,
-        key=f"answer_{current}"
-    )
-
-    if selected is not None:
-
-        st.session_state.quiz_answers[current] = (
-            question["choices"].index(selected)
+        st.markdown(
+            f'<div style="letter-spacing:2px; opacity:0.7; '
+            f'text-transform:uppercase; font-size:13px;">'
+            f'Lap {current + 1} of {len(questions)}</div>',
+            unsafe_allow_html=True
         )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="font-size:22px; font-weight:800; margin:6px 0 16px 0;">'
+            f'{html.escape(question["question"])}</div>',
+            unsafe_allow_html=True
+        )
+
+        current_answer = st.session_state.quiz_answers[current]
+
+        # The radio works with the choice NUMBER (0-3), not its text, so two
+        # choices with identical text can no longer be mixed up.
+
+        selected = st.radio(
+            "Choose an answer:",
+            options=[0, 1, 2, 3],
+            format_func=lambda i: question["choices"][i],
+            index=current_answer,
+            key=f"answer_{current}"
+        )
+
+        if selected is not None:
+            st.session_state.quiz_answers[current] = selected
+
+    last_question = current == len(questions) - 1
+
+    if last_question:
+
+        unanswered = st.session_state.quiz_answers.count(None)
+
+        if unanswered:
+            st.caption(f"⚠️ {unanswered} question(s) still unanswered.")
 
     col1, col2, col3 = st.columns(3)
 
@@ -1825,38 +1980,33 @@ def quiz_page():
 
         if current > 0:
 
-            if st.button(
+            st.button(
                 "⬅️ Previous",
-                use_container_width=True
-            ):
-
-                st.session_state.quiz_current -= 1
-                st.rerun()
+                use_container_width=True,
+                on_click=quiz_step,
+                args=(-1,)
+            )
 
     with col2:
 
-        if current < len(questions) - 1:
+        if not last_question:
 
-            if st.button(
+            st.button(
                 "Next ➡️",
-                use_container_width=True
-            ):
-
-                st.session_state.quiz_current += 1
-                st.rerun()
+                use_container_width=True,
+                on_click=quiz_step,
+                args=(1,)
+            )
 
     with col3:
 
-        if current == len(questions) - 1:
+        if last_question:
 
-            if st.button(
+            st.button(
                 "🏁 Finish",
-                use_container_width=True
-            ):
-
-                st.session_state.quiz_finished = True
-                st.session_state.page = "quiz_results"
-                st.rerun()
+                use_container_width=True,
+                on_click=quiz_finish
+            )
 
 
 # =========================================================
@@ -1868,20 +2018,14 @@ def quiz_results_page():
     st.title("🏆 Quiz Results")
 
     questions = st.session_state.quiz_questions
-
     answers = st.session_state.quiz_answers
 
-    score = 0
+    score = sum(
+        1 for i, q in enumerate(questions)
+        if answers[i] == q["correct"]
+    )
 
-    for i, question in enumerate(questions):
-
-        if answers[i] == question["correct"]:
-
-            score += 1
-
-    percentage = (
-        score / len(questions)
-    ) * 100
+    percentage = (score / len(questions)) * 100
 
     if percentage >= 90:
 
@@ -1918,108 +2062,520 @@ def quiz_results_page():
     col1, col2 = st.columns(2)
 
     with col1:
-
-        st.metric(
-            "Score",
-            f"{score}/{len(questions)}"
-        )
+        st.metric("Score", f"{score}/{len(questions)}")
 
     with col2:
+        st.metric("Accuracy", f"{percentage:.0f}%")
 
-        st.metric(
-            "Accuracy",
-            f"{percentage:.0f}%"
-        )
-
-    st.progress(
-        percentage / 100
-    )
+    st.progress(percentage / 100)
 
     st.markdown('<div class="f1-flag-divider"></div>', unsafe_allow_html=True)
 
     for i, question in enumerate(questions):
 
         user_answer = answers[i]
-
         correct_answer = question["correct"]
 
-        is_correct = user_answer == correct_answer
+        with card(f"result_{i}"):
 
-        st.markdown('<div class="f1-card">', unsafe_allow_html=True)
+            st.write(f"**{i + 1}. {question['question']}**")
 
-        st.write(
-            f"**{i + 1}. {question['question']}**"
+            if user_answer == correct_answer:
+
+                st.success(
+                    f"Correct: {question['choices'][correct_answer]}"
+                )
+
+            else:
+
+                st.error(
+                    f"Correct answer: "
+                    f"{question['choices'][correct_answer]}"
+                )
+
+                if user_answer is None:
+                    st.write("Your answer: *(no answer)*")
+                else:
+                    st.write(
+                        f"Your answer: {question['choices'][user_answer]}"
+                    )
+
+    st.divider()
+
+    st.button(
+        "🔄 Take Another Quiz",
+        use_container_width=True,
+        on_click=goto_page,
+        args=("quiz_setup",)
+    )
+
+    st.button(
+        "🏠 Back to Home",
+        use_container_width=True,
+        on_click=goto_page,
+        args=("home",)
+    )
+
+
+# =========================================================
+# GUESS THE NUMBER — MINIGAME
+# =========================================================
+
+GTN_DIFFICULTIES = {
+    "Very Easy": 10,
+    "Easy": 50,
+    "Normal": 100,
+    "Hard": 500,
+    "Extreme": 1000,
+}
+
+GTN_ICONS = {
+    "Very Easy": "🟢",
+    "Easy": "🔵",
+    "Normal": "🟡",
+    "Hard": "🟠",
+    "Extreme": "🔴",
+}
+
+
+def start_guess_game(difficulty, total_guesses):
+
+    max_number = GTN_DIFFICULTIES[difficulty]
+
+    st.session_state.gtn_difficulty = difficulty
+    st.session_state.gtn_total_guesses = total_guesses
+    st.session_state.gtn_max_number = max_number
+    st.session_state.gtn_secret = random.randint(1, max_number)
+    st.session_state.gtn_history = []        # [(guess, "low"/"high"/"correct")]
+    st.session_state.gtn_message = None
+    st.session_state.gtn_celebrated = False
+    st.session_state.gtn_stage = "play"
+
+    st.session_state.pop("gtn_guess_input", None)
+
+
+def back_to_guess_setup():
+
+    st.session_state.gtn_stage = "setup"
+
+
+def submit_guess():
+
+    guess = int(st.session_state.gtn_guess_input)
+    secret = st.session_state.gtn_secret
+    history = st.session_state.gtn_history
+
+    # Same number twice? Don't waste a guess on it.
+
+    if any(past_guess == guess for past_guess, _ in history):
+
+        st.session_state.gtn_message = {
+            "kind": "warn",
+            "text": f"⚠️ You already tried #{guess} — pick a different "
+                    f"number. (No guess was used.)"
+        }
+        return
+
+    if guess == secret:
+
+        history.append((guess, "correct"))
+        st.session_state.gtn_message = None
+        st.session_state.gtn_stage = "won"
+        return
+
+    result = "low" if guess < secret else "high"
+    history.append((guess, result))
+
+    if len(history) >= st.session_state.gtn_total_guesses:
+
+        st.session_state.gtn_message = None
+        st.session_state.gtn_stage = "lost"
+        return
+
+    if result == "low":
+
+        text = (
+            f"📻 <b>Push push!</b> #{guess} was too LOW — "
+            f"the number is <b>HIGHER</b>."
         )
 
-        if is_correct:
+    else:
 
-            st.success(
-                f"Correct: {question['choices'][correct_answer]}"
+        text = (
+            f"📻 <b>Lift and coast!</b> #{guess} was too HIGH — "
+            f"the number is <b>LOWER</b>."
+        )
+
+    st.session_state.gtn_message = {"kind": result, "text": text}
+
+
+def lap_log_card(history):
+
+    if not history:
+        return
+
+    rows = []
+
+    for lap, (guess, result) in reversed(list(enumerate(history, start=1))):
+
+        row_class = "lap-row"
+
+        if result == "correct":
+            label = "🏆 Correct!"
+            row_class += " win"
+
+        elif result == "low":
+            label = "⬆️ Too low"
+
+        else:
+            label = "⬇️ Too high"
+
+        rows.append(
+            f'<div class="{row_class}">'
+            f'<span>Lap {lap}</span>'
+            f'<span>#{guess}</span>'
+            f'<span>{label}</span>'
+            f'</div>'
+        )
+
+    rows_html = "".join(rows)
+
+    st.markdown(
+        f"""
+        <div class="f1-card">
+            <div style="letter-spacing:2px; opacity:0.75;
+                 text-transform:uppercase; font-size:12px;
+                 color:#e10600; font-weight:800; margin-bottom:10px;">
+                🕐 Lap Log
+            </div>
+            {rows_html}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def guess_setup_page():
+
+    st.title("🔢 Guess the Number")
+
+    st.write(
+        "Race control has locked a secret number in the garage. "
+        "Find it before you run out of fuel (guesses)!"
+    )
+
+    names = list(GTN_DIFFICULTIES)
+
+    with card("guess_setup"):
+
+        section_label("🚦 Choose your difficulty")
+
+        difficulty = st.radio(
+            "Difficulty",
+            names,
+            index=names.index(st.session_state.gtn_difficulty),
+            format_func=lambda n: (
+                f"{GTN_ICONS[n]} {n}  ·  1 – {GTN_DIFFICULTIES[n]}"
+            ),
+            key="gtn_diff_choice",
+            label_visibility="collapsed"
+        )
+
+        section_label("⛽ How many guesses?")
+
+        total_guesses = st.slider(
+            "Number of guesses",
+            5,
+            50,
+            st.session_state.gtn_total_guesses,
+            step=1,
+            key="gtn_slider"
+        )
+
+        max_number = GTN_DIFFICULTIES[difficulty]
+
+        # Guessing the middle of the remaining range every time wins within
+        # this many guesses (the bit length of the range size).
+
+        needed = max_number.bit_length()
+
+        st.markdown(
+            f"""
+            <div class="chip-row" style="margin:6px 0 10px 0;">
+                <div class="chip">{GTN_ICONS[difficulty]} {difficulty}</div>
+                <div class="chip">🎯 Number: 1 – {max_number}</div>
+                <div class="chip">⛽ {total_guesses} guesses</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        if total_guesses >= needed:
+
+            st.caption(
+                f"💡 Pro tip: always guess the middle of what's left and "
+                f"you'll win within {needed} guesses."
             )
 
         else:
 
-            st.error(
-                f"Correct answer: "
-                f"{question['choices'][correct_answer]}"
+            st.warning(
+                f"Even a perfect strategy needs up to {needed} guesses "
+                f"here — with only {total_guesses} you'll need some luck!"
             )
 
-            if user_answer is not None:
+        st.button(
+            "🏁 Start Race",
+            use_container_width=True,
+            on_click=start_guess_game,
+            args=(difficulty, total_guesses)
+        )
 
-                st.write(
-                    f"Your answer: "
-                    f"{question['choices'][user_answer]}"
-                )
 
-        st.markdown('</div>', unsafe_allow_html=True)
+def guess_play_page():
 
-    st.divider()
+    max_number = st.session_state.gtn_max_number
+    total = st.session_state.gtn_total_guesses
+    history = st.session_state.gtn_history
+    difficulty = st.session_state.gtn_difficulty
 
-    if st.button(
-        "🔄 Take Another Quiz",
-        use_container_width=True
-    ):
+    used = len(history)
+    left = total - used
 
-        st.session_state.page = "quiz_setup"
-        st.rerun()
+    # the window the secret number must still be in
 
-    if st.button(
-        "🏠 Back to Home",
-        use_container_width=True
-    ):
+    low, high = 1, max_number
 
-        st.session_state.page = "home"
-        st.rerun()
+    for guess, result in history:
+
+        if result == "low":
+            low = max(low, guess + 1)
+
+        elif result == "high":
+            high = min(high, guess - 1)
+
+    st.title("🔢 Guess the Number")
+
+    with card("guess_play"):
+
+        st.markdown(
+            f"""
+            <div class="chip-row" style="margin-bottom:10px;">
+                <div class="chip">{GTN_ICONS[difficulty]} {difficulty}</div>
+                <div class="chip">🎯 Window: {low} – {high}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.metric("Range", f"1 – {max_number}")
+
+        with col2:
+            st.metric("Guesses left", left)
+
+        with col3:
+            st.metric("Laps used", used)
+
+        st.progress(left / total)
+
+        message = st.session_state.gtn_message
+
+        if message:
+
+            css_class = "radio-hint warn" if message["kind"] == "warn" else "radio-hint"
+
+            st.markdown(
+                f'<div class="{css_class}">{message["text"]}</div>',
+                unsafe_allow_html=True
+            )
+
+        st.number_input(
+            f"Your guess (1 – {max_number})",
+            min_value=1,
+            max_value=max_number,
+            value=max(1, max_number // 2),
+            step=1,
+            key="gtn_guess_input"
+        )
+
+        st.button(
+            "🏎️ Send It!",
+            use_container_width=True,
+            on_click=submit_guess
+        )
+
+    lap_log_card(history)
+
+    st.button(
+        "🏳️ Retire from Race",
+        use_container_width=True,
+        on_click=back_to_guess_setup
+    )
+
+
+def guess_won_page():
+
+    secret = st.session_state.gtn_secret
+    max_number = st.session_state.gtn_max_number
+    total = st.session_state.gtn_total_guesses
+    history = st.session_state.gtn_history
+    difficulty = st.session_state.gtn_difficulty
+
+    used = len(history)
+    best_possible = max_number.bit_length()
+
+    if used == 1:
+
+        title = "Pole to flag!"
+        subtitle = (
+            "First guess! Lights out and you nailed it straight away — "
+            "pure Senna-level instinct."
+        )
+
+    elif used <= best_possible:
+
+        title = "Fastest lap!"
+        subtitle = (
+            "Textbook strategy — you cracked it as quickly as a "
+            "perfect race engineer would."
+        )
+
+    else:
+
+        title = "Chequered flag!"
+        subtitle = "You found it and brought the car home. Race won!"
+
+    if not st.session_state.gtn_celebrated:
+
+        st.balloons()
+        st.session_state.gtn_celebrated = True
+
+    st.title("🔢 Guess the Number")
+
+    st.markdown(
+        f"""
+        <div class="victory-card">
+            <div class="card-flag-strip"></div>
+            <div style="font-size:56px;">🏆</div>
+            <div class="result-title">{title}</div>
+            <div class="driver-number">#{secret}</div>
+            <div style="font-size:18px; font-weight:700; margin-bottom:6px;">
+                🥇 P1 — Congratulations, champion! 🍾
+            </div>
+            <div style="opacity:0.85; margin-bottom:12px;">{subtitle}</div>
+            <div class="chip-row" style="justify-content:center;">
+                <div class="chip">{GTN_ICONS[difficulty]} {difficulty} (1 – {max_number})</div>
+                <div class="chip">🏁 {used} of {total} guesses used</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    lap_log_card(history)
+
+    st.button(
+        "🔄 Race Again (same settings)",
+        use_container_width=True,
+        on_click=start_guess_game,
+        args=(difficulty, total)
+    )
+
+    st.button(
+        "⚙️ Change Difficulty",
+        use_container_width=True,
+        on_click=back_to_guess_setup
+    )
+
+
+def guess_lost_page():
+
+    secret = st.session_state.gtn_secret
+    max_number = st.session_state.gtn_max_number
+    total = st.session_state.gtn_total_guesses
+    history = st.session_state.gtn_history
+    difficulty = st.session_state.gtn_difficulty
+
+    st.title("🔢 Guess the Number")
+
+    st.markdown(
+        f"""
+        <div class="dnf-card">
+            <div class="card-flag-strip"></div>
+            <div style="font-size:52px;">🔧</div>
+            <div class="result-title">DNF — Out of fuel!</div>
+            <div class="driver-number">#{secret}</div>
+            <div style="font-size:16px; font-weight:700; margin-bottom:6px;">
+                That was the secret number. Back to the garage!
+            </div>
+            <div style="opacity:0.85;">
+                You used all {total} guesses on {difficulty}
+                (1 – {max_number}). Shake it off — the next race is yours.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    lap_log_card(history)
+
+    st.button(
+        "🔄 Try Again (same settings)",
+        use_container_width=True,
+        on_click=start_guess_game,
+        args=(difficulty, total)
+    )
+
+    st.button(
+        "⚙️ Change Difficulty",
+        use_container_width=True,
+        on_click=back_to_guess_setup
+    )
+
+
+def guess_page():
+
+    stage = st.session_state.gtn_stage
+
+    if stage == "play":
+        guess_play_page()
+
+    elif stage == "won":
+        guess_won_page()
+
+    elif stage == "lost":
+        guess_lost_page()
+
+    else:
+        guess_setup_page()
+
+    back_to_home_button()
 
 
 # =========================================================
 # PAGE ROUTER
 # =========================================================
 
-if st.session_state.page == "home":
+# If the quiz data is missing (e.g. the session was reset), go home.
 
-    home_page()
+if (
+    st.session_state.page in ("quiz", "quiz_results")
+    and "quiz_questions" not in st.session_state
+):
+    st.session_state.page = "home"
 
-elif st.session_state.page == "profile":
+PAGES = {
+    "home": home_page,
+    "profile": profile_page,
+    "calculator": calculator_page,
+    "grades": grades_page,
+    "quiz_setup": quiz_setup_page,
+    "quiz": quiz_page,
+    "quiz_results": quiz_results_page,
+    "guess": guess_page,
+}
 
-    profile_page()
-
-elif st.session_state.page == "calculator":
-
-    calculator_page()
-
-elif st.session_state.page == "grades":
-
-    grades_page()
-
-elif st.session_state.page == "quiz_setup":
-
-    quiz_setup_page()
-
-elif st.session_state.page == "quiz":
-
-    quiz_page()
-
-elif st.session_state.page == "quiz_results":
-
-    quiz_results_page()
+PAGES.get(st.session_state.page, home_page)()
