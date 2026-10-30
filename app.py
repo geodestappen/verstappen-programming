@@ -746,6 +746,14 @@ h1, h2, h3 {
     border: 1px solid #d9a400;
 }
 
+/* ARCADE MENU BUTTONS IN THE SIDEBAR */
+
+[data-testid="stSidebar"] .stButton > button {
+    min-height: 54px;
+    font-size: 15px;
+    padding: 0 12px;
+}
+
 </style>
 
 <div class="f1-racing-stripes"></div>
@@ -813,7 +821,7 @@ if "fun_fact_index" not in st.session_state:
 
 
 # =========================================================
-# SIDEBAR — PIT STOP TETRIS
+# PIT STOP TETRIS (game code, shown on its own page)
 # =========================================================
 
 TETRIS_HTML = """
@@ -1141,16 +1149,7 @@ TETRIS_HTML = """
 </script>
 """
 
-with st.sidebar:
-
-    st.markdown(
-        '<div style="color:#e10600; font-weight:800; '
-        'text-transform:uppercase; letter-spacing:1px; '
-        'font-size:15px; margin-bottom:8px;">🎮 Pit Lane Arcade</div>',
-        unsafe_allow_html=True
-    )
-
-    components.html(TETRIS_HTML, height=460, scrolling=False)
+# (the sidebar arcade menu is built by render_arcade_sidebar() near the bottom)
 
 
 # =========================================================
@@ -1436,19 +1435,13 @@ def new_fun_fact():
     st.session_state.fun_fact_index = random.choice(other_facts)
 
 
-def open_guess_game():
-
-    st.session_state.gtn_stage = "setup"
-    st.session_state.page = "guess"
-
-
 def home_page():
 
     st.title("🏎️ F1 Student Hub")
 
     st.write(
         "Your F1-themed student website for quizzes, "
-        "calculations, grades, your profile and a number-guessing minigame."
+        "calculations, grades and your profile. Games live in the Pit Lane Arcade."
     )
 
     st.divider()
@@ -1488,12 +1481,6 @@ def home_page():
             on_click=goto_page,
             args=("profile",)
         )
-
-    st.button(
-        "🔢 Guess the Number",
-        use_container_width=True,
-        on_click=open_guess_game
-    )
 
     st.markdown('<div class="f1-flag-divider"></div>', unsafe_allow_html=True)
 
@@ -2556,6 +2543,691 @@ def guess_page():
 
 
 # =========================================================
+# PIT LANE ARCADE — REACTION LIGHTS
+# =========================================================
+
+REACTION_HTML = r"""
+<div id="wrap">
+<style>
+    #wrap {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #0a0a0a;
+        border: 1px solid rgba(225,6,0,0.45);
+        border-radius: 16px;
+        padding: 18px 14px 16px;
+        text-align: center;
+        color: #fff;
+        box-shadow: 0 0 18px rgba(225,6,0,0.15);
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+    }
+    .ttl {
+        color: #e10600; font-weight: 800; letter-spacing: 2px;
+        text-transform: uppercase; font-size: 14px;
+    }
+    #gantry {
+        display: flex; justify-content: center; gap: 12px;
+        margin: 18px auto 12px; padding: 14px 16px;
+        background: #141414; border: 2px solid #2a2a2a;
+        border-radius: 14px; width: fit-content; max-width: 100%;
+        box-sizing: border-box;
+    }
+    .pod {
+        background: #050505; border-radius: 10px; padding: 8px 7px;
+        display: flex; flex-direction: column; gap: 8px;
+        border: 1px solid #222;
+    }
+    .lamp {
+        width: clamp(30px, 9vw, 56px); height: clamp(30px, 9vw, 56px);
+        border-radius: 50%; background: #2b0000;
+        box-shadow: inset 0 0 8px #000;
+    }
+    .pod.on .lamp {
+        background: radial-gradient(circle at 35% 30%, #ff8a80, #e10600 55%, #8a0000);
+        box-shadow: 0 0 22px 6px rgba(255,20,0,0.75);
+    }
+    #msg {
+        font-size: 26px; font-weight: 900; letter-spacing: 1px;
+        min-height: 34px; text-transform: uppercase;
+    }
+    #sub { opacity: 0.85; min-height: 40px; margin: 4px 8px 12px; font-size: 15px; }
+    #go {
+        display: block; width: 100%; max-width: 420px; margin: 0 auto;
+        padding: 26px 10px; font-size: 22px; font-weight: 900;
+        letter-spacing: 2px; text-transform: uppercase;
+        background: linear-gradient(135deg, #ff2200, #b80500);
+        border: 2px solid #ff5c48; border-radius: 14px;
+        box-shadow: 0 4px 0 #6e0300, 0 10px 22px rgba(225,6,0,0.4);
+        box-sizing: border-box;
+    }
+    #go.green {
+        background: linear-gradient(135deg, #35d94a, #138a25);
+        border-color: #9dffac; box-shadow: 0 4px 0 #0b5517, 0 10px 22px rgba(53,217,74,0.45);
+    }
+    .stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .stat {
+        background: rgba(225,6,0,0.12); border: 1px solid rgba(225,6,0,0.5);
+        border-radius: 12px; padding: 8px 14px; min-width: 92px;
+    }
+    .stat b { display: block; font-size: 20px; }
+    .stat span { font-size: 11px; opacity: 0.75; text-transform: uppercase; letter-spacing: 1px; }
+    #log { margin-top: 12px; font-size: 13px; opacity: 0.8; min-height: 18px; }
+</style>
+
+<div class="ttl">🚦 Race Start Reaction</div>
+
+<div id="gantry">
+    <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+    <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+    <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+    <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+    <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+</div>
+
+<div id="msg">Ready?</div>
+<div id="sub">Five red lights come on, one by one. When they ALL go out — react as fast as you can!</div>
+
+<div id="go">🏁 Start</div>
+
+<div class="stats">
+    <div class="stat"><b id="last">–</b><span>Last</span></div>
+    <div class="stat"><b id="best">–</b><span>Best</span></div>
+    <div class="stat"><b id="avg">–</b><span>Average</span></div>
+</div>
+<div id="log">Tip: click anywhere in this box, or press Space. F1 drivers typically react in about 0.2 s.</div>
+</div>
+
+<script>
+(function () {
+    const pods = Array.from(document.querySelectorAll('.pod'));
+    const msg = document.getElementById('msg');
+    const sub = document.getElementById('sub');
+    const go = document.getElementById('go');
+    const lastEl = document.getElementById('last');
+    const bestEl = document.getElementById('best');
+    const avgEl = document.getElementById('avg');
+    const logEl = document.getElementById('log');
+
+    let state = 'idle';          // idle | lights | hold | go | done
+    let timers = [];
+    let goTime = 0;
+    let startedAt = 0;
+    let times = [];
+    let best = null;
+
+    try {
+        const saved = parseFloat(localStorage.getItem('f1_reaction_best'));
+        if (!isNaN(saved)) { best = saved; bestEl.textContent = best + ' ms'; }
+    } catch (e) {}
+
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+    function lights(n) {
+        pods.forEach(function (p, i) { p.classList.toggle('on', i < n); });
+    }
+
+    function say(title, text, color) {
+        msg.textContent = title;
+        msg.style.color = color || '#fff';
+        sub.textContent = text;
+    }
+
+    function rating(t) {
+        if (t < 100) return '👀 Suspiciously quick — was that a lucky guess?';
+        if (t < 200) return '🥇 Pole-position reflexes!';
+        if (t < 250) return '🥈 Podium-worthy start!';
+        if (t < 300) return '🥉 Solid launch — points finish.';
+        if (t < 400) return '🛞 Midfield start — you lost a place or two.';
+        return '🔧 Slow off the line — did the clutch bite late?';
+    }
+
+    function startSequence() {
+        clearTimers();
+        lights(0);
+        state = 'lights';
+        startedAt = performance.now();
+        go.classList.remove('green');
+        go.textContent = '🚦 Wait for it…';
+        say('Lights…', 'Wait until ALL five lights go out, then hit it!');
+
+        for (let i = 1; i <= 5; i++) {
+            timers.push(setTimeout(function () {
+                lights(i);
+                if (i === 5) {
+                    state = 'hold';
+                    const delay = 400 + Math.random() * 2600;
+                    timers.push(setTimeout(function () {
+                        lights(0);
+                        goTime = performance.now();
+                        state = 'go';
+                        go.classList.add('green');
+                        go.textContent = '⚡ CLICK NOW!';
+                        say('Lights out!', 'GO GO GO!', '#35d94a');
+                    }, delay));
+                }
+            }, i * 800));
+        }
+    }
+
+    function press() {
+        if (state === 'idle' || state === 'done') {
+            startSequence();
+            return;
+        }
+
+        // ignore the tail end of the click that started the sequence
+        if (performance.now() - startedAt < 300 && state === 'lights') return;
+
+        if (state === 'lights' || state === 'hold') {
+            clearTimers();
+            lights(0);
+            state = 'done';
+            go.classList.remove('green');
+            go.textContent = '🔄 Try again';
+            say('Jump start!', '🚨 You moved before the lights went out — 5-second penalty!', '#ffd24a');
+            logEl.textContent = 'False start. Patience wins races.';
+            return;
+        }
+
+        if (state === 'go') {
+            const t = Math.round(performance.now() - goTime);
+            state = 'done';
+            times.push(t);
+
+            const avg = Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length);
+            const isBest = (best === null || t < best);
+
+            if (isBest) {
+                best = t;
+                try { localStorage.setItem('f1_reaction_best', String(best)); } catch (e) {}
+            }
+
+            lastEl.textContent = t + ' ms';
+            bestEl.textContent = best + ' ms';
+            avgEl.textContent = avg + ' ms';
+
+            go.classList.remove('green');
+            go.textContent = '🔄 Race again';
+            say(t + ' ms', rating(t) + (isBest ? '  ⭐ New personal best!' : ''), isBest ? '#ffd24a' : '#fff');
+            logEl.textContent = 'This session: ' + times.slice(-5).join(' · ') + ' ms';
+        }
+    }
+
+    document.getElementById('wrap').addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        press();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            if (!e.repeat) press();
+        }
+    });
+})();
+</script>
+"""
+
+
+# =========================================================
+# PIT LANE ARCADE — OVERTAKE CHALLENGE
+# =========================================================
+
+OVERTAKE_HTML = r"""
+<div id="wrap">
+<style>
+    #wrap {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #0a0a0a;
+        border: 1px solid rgba(225,6,0,0.45);
+        border-radius: 16px;
+        padding: 14px;
+        text-align: center;
+        color: #fff;
+        box-shadow: 0 0 18px rgba(225,6,0,0.15);
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .ttl { color: #e10600; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; font-size: 14px; }
+    .sub { opacity: 0.8; font-size: 12px; margin: 2px 0 10px; }
+    canvas {
+        width: 100%; max-width: 360px; height: auto;
+        background: #000; border: 2px solid #e10600; border-radius: 10px;
+        outline: none; cursor: pointer; touch-action: none;
+    }
+    .ctrl { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+    .ctrl button, #bS {
+        font-weight: 800; color: #fff; cursor: pointer;
+        background: linear-gradient(135deg, #ff2200, #b80500);
+        border: 1px solid #ff5c48; border-radius: 10px;
+        box-shadow: 0 3px 0 #6e0300; touch-action: manipulation;
+    }
+    .ctrl button { width: 92px; padding: 14px 0; font-size: 20px; }
+    #bD { background: linear-gradient(135deg, #7b3df0, #4a1fb0); border-color: #b99bff; box-shadow: 0 3px 0 #2c1170; font-size: 16px !important; }
+    #bS { margin-top: 12px; padding: 10px 22px; font-size: 14px; }
+    .hint { color: #aaa; font-size: 11px; margin-top: 10px; line-height: 1.6; }
+</style>
+
+<div class="ttl">🏁 Overtake Challenge</div>
+<div class="sub">Start P20 · pass all 19 cars · don't crash!</div>
+
+<canvas id="ov" width="360" height="520" tabindex="0"></canvas>
+
+<div class="ctrl">
+    <button id="bL">◀</button>
+    <button id="bD">DRS</button>
+    <button id="bR">▶</button>
+</div>
+
+<div class="hint">
+    Click the track to start, then:<br>
+    ⬅️➡️ / A D change lane &nbsp;·&nbsp; ⬆️ / Space hold for DRS boost
+</div>
+
+<button id="bS">🔄 Restart</button>
+</div>
+
+<script>
+(function () {
+    const cv = document.getElementById('ov');
+    const ctx = cv.getContext('2d');
+
+    const W = 360, H = 520;
+    const ROAD_X = 40, LANES = 4, LANE_W = 70;
+    const CAR_H = 62, CAR_W = 34, PY = 410;
+    const TOTAL = 19;            // cars to pass: P20 -> P1
+    const AI_SPEED = 3;
+    const TEAMS = ['#1e41ff', '#00d2be', '#ff8700', '#229971', '#2293d1',
+                   '#b6babd', '#6692ff', '#52e252', '#f2f2f2', '#ff87bc'];
+
+    const laneX = function (l) { return ROAD_X + LANE_W * l + LANE_W / 2; };
+
+    let s;
+    let drsHeld = false;
+    let bestPos = null;
+    let lastTs = 0;
+
+    function fresh(mode) {
+        return {
+            mode: mode, lane: 1, x: laneX(1), cars: [], spawned: 0, passed: 0,
+            acc: 120, boost: 100, scroll: 0, speed: 4.5, time: 0,
+            flash: 0, flashText: '', crash: null
+        };
+    }
+
+    s = fresh('idle');
+
+    function startGame() {
+        s = fresh('run');
+        drsHeld = false;
+        cv.focus();
+    }
+
+    function spawnRow() {
+        const n = (Math.random() < 0.3 && s.spawned + 2 <= TOTAL) ? 2 : 1;
+        const lanes = [0, 1, 2, 3].sort(function () { return Math.random() - 0.5; }).slice(0, n);
+
+        lanes.forEach(function (l) {
+            s.cars.push({
+                lane: l, y: -CAR_H, passed: false,
+                color: TEAMS[(Math.random() * TEAMS.length) | 0]
+            });
+            s.spawned++;
+        });
+    }
+
+    function update(dt) {
+        const drs = drsHeld && s.boost > 0;
+        const base = 5.2 + Math.min(3, s.passed * 0.16);
+
+        s.speed = base * (drs ? 1.35 : 1);
+        s.boost = drs ? Math.max(0, s.boost - 0.9 * dt) : Math.min(100, s.boost + 0.35 * dt);
+        s.scroll += s.speed * dt;
+        s.time += dt * 16.67;
+        s.x += (laneX(s.lane) - s.x) * Math.min(1, 0.22 * dt);
+
+        const rel = (s.speed - AI_SPEED) * dt;
+        s.acc += rel;
+
+        const gap = Math.max(190, 270 - s.passed * 5);
+
+        if (s.spawned < TOTAL && s.acc >= gap) {
+            s.acc = 0;
+            spawnRow();
+        }
+
+        for (let i = 0; i < s.cars.length; i++) {
+            const c = s.cars[i];
+            c.y += rel;
+
+            if (!c.passed && c.y > PY + CAR_H) {
+                c.passed = true;
+                s.passed++;
+                s.flash = 45;
+                s.flashText = 'P' + (20 - s.passed);
+            }
+
+            if (!c.passed &&
+                Math.abs(laneX(c.lane) - s.x) < CAR_W * 0.9 &&
+                Math.abs(c.y - PY) < CAR_H * 0.9) {
+
+                s.mode = 'over';
+                s.crash = { x: s.x, y: PY };
+
+                const pos = 20 - s.passed;
+                if (bestPos === null || pos < bestPos) bestPos = pos;
+                return;
+            }
+        }
+
+        s.cars = s.cars.filter(function (c) { return c.y < H + 90; });
+
+        if (s.flash > 0) s.flash -= dt;
+
+        if (s.passed >= TOTAL) {
+            s.mode = 'win';
+            bestPos = 1;
+        }
+    }
+
+    function drawCar(cx, cy, color, player) {
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // tyres
+        ctx.fillStyle = '#111';
+        ctx.fillRect(-18, -22, 8, 17);
+        ctx.fillRect(10, -22, 8, 17);
+        ctx.fillRect(-18, 10, 8, 19);
+        ctx.fillRect(10, 10, 8, 19);
+
+        // wings
+        ctx.fillStyle = color;
+        ctx.fillRect(-17, -31, 34, 5);
+        ctx.fillRect(-15, 28, 30, 5);
+
+        // body
+        ctx.beginPath();
+        ctx.moveTo(-5, -30);
+        ctx.lineTo(5, -30);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(8, 28);
+        ctx.lineTo(-8, 28);
+        ctx.lineTo(-9, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // cockpit / halo
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.ellipse(0, 3, 4, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (player) {
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-1.5, -22, 3, 12);
+        }
+
+        ctx.restore();
+    }
+
+    function overlay(title, line1, line2, color) {
+        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+        ctx.fillRect(20, 170, W - 40, 190);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(20, 170, W - 40, 190);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.font = 'bold 24px Arial';
+        ctx.fillText(title, W / 2, 218);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 15px Arial';
+        ctx.fillText(line1, W / 2, 256);
+
+        ctx.fillStyle = '#ccc';
+        ctx.font = '13px Arial';
+        ctx.fillText(line2, W / 2, 284);
+
+        ctx.fillStyle = '#aaa';
+        ctx.font = '12px Arial';
+        ctx.fillText(bestPos === null ? 'Best finish: –' : 'Best finish: P' + bestPos, W / 2, 316);
+        ctx.fillText('Click the track or press Space', W / 2, 340);
+    }
+
+    function draw() {
+        // surroundings + road
+        ctx.fillStyle = '#0d0d0d';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#2b2b2b';
+        ctx.fillRect(ROAD_X, 0, LANE_W * LANES, H);
+
+        // kerbs
+        const off = s.scroll % 60;
+        for (let i = -2; i * 30 < H + 60; i++) {
+            const y = i * 30 + off;
+            ctx.fillStyle = (i % 2 === 0) ? '#e10600' : '#f2f2f2';
+            ctx.fillRect(ROAD_X - 10, y, 10, 30);
+            ctx.fillRect(ROAD_X + LANE_W * LANES, y, 10, 30);
+        }
+
+        // lane dashes
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let l = 1; l < LANES; l++) {
+            for (let y = -60 + off; y < H; y += 60) {
+                ctx.fillRect(ROAD_X + LANE_W * l - 2, y, 4, 30);
+            }
+        }
+
+        // rivals
+        s.cars.forEach(function (c) { drawCar(laneX(c.lane), c.y, c.color, false); });
+
+        // player
+        if (s.mode === 'over' && s.crash) {
+            ctx.font = '48px serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('💥', s.crash.x, s.crash.y + 16);
+        } else {
+            drawCar(s.x, PY, '#e10600', true);
+        }
+
+        // HUD
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(0, 0, W, 46);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 28px Arial';
+        ctx.fillText('P' + (20 - s.passed), 12, 34);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ccc';
+        ctx.font = 'bold 13px Arial';
+        ctx.fillText(Math.round(s.speed * 40 + 100) + ' km/h', W / 2, 28);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#b99bff';
+        ctx.font = 'bold 11px Arial';
+        ctx.fillText('DRS', W - 92, 28);
+
+        ctx.fillStyle = '#333';
+        ctx.fillRect(W - 84, 20, 74, 10);
+        ctx.fillStyle = (drsHeld && s.boost > 0 && s.mode === 'run') ? '#35d94a' : '#7b3df0';
+        ctx.fillRect(W - 84, 20, 74 * (s.boost / 100), 10);
+
+        // "+1 position" popup
+        if (s.flash > 0 && s.mode === 'run') {
+            ctx.globalAlpha = Math.min(1, s.flash / 20);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#35d94a';
+            ctx.font = 'bold 30px Arial';
+            ctx.fillText('Overtake! ' + s.flashText, W / 2, 100);
+            ctx.globalAlpha = 1;
+        }
+
+        if (s.mode === 'idle') {
+            overlay('LIGHTS OUT', 'Start P20 → climb to P1', 'Dodge the traffic, pass them all.', '#e10600');
+        } else if (s.mode === 'over') {
+            overlay('CRASH — DNF', 'Retired in P' + (20 - s.passed), 'Cars passed: ' + s.passed + ' of ' + TOTAL, '#ff5c48');
+        } else if (s.mode === 'win') {
+            overlay('P1 — RACE WIN! 🏆', 'Congratulations, champion!', 'All ' + TOTAL + ' cars passed in ' + (s.time / 1000).toFixed(1) + ' s', '#ffd24a');
+        }
+    }
+
+    function loop(ts) {
+        const dt = Math.min(3, (ts - lastTs) / 16.67 || 1);
+        lastTs = ts;
+
+        if (s.mode === 'run') update(dt);
+        draw();
+
+        requestAnimationFrame(loop);
+    }
+
+    function moveLane(d) {
+        if (s.mode === 'run') s.lane = Math.max(0, Math.min(LANES - 1, s.lane + d));
+    }
+
+    document.addEventListener('keydown', function (e) {
+        const k = e.code;
+
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].indexOf(k) >= 0) {
+            e.preventDefault();
+        }
+
+        if ((k === 'ArrowLeft' || k === 'KeyA') && !e.repeat) moveLane(-1);
+        if ((k === 'ArrowRight' || k === 'KeyD') && !e.repeat) moveLane(1);
+
+        if (k === 'ArrowUp' || k === 'KeyW' || k === 'Space') {
+            if (s.mode !== 'run') { if (!e.repeat) startGame(); }
+            else drsHeld = true;
+        }
+
+        if (k === 'Enter' && s.mode !== 'run' && !e.repeat) startGame();
+    });
+
+    document.addEventListener('keyup', function (e) {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') drsHeld = false;
+    });
+
+    cv.addEventListener('pointerdown', function () {
+        if (s.mode !== 'run') startGame();
+        cv.focus();
+    });
+
+    document.getElementById('bL').addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        if (s.mode !== 'run') startGame(); else moveLane(-1);
+    });
+
+    document.getElementById('bR').addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        if (s.mode !== 'run') startGame(); else moveLane(1);
+    });
+
+    const bD = document.getElementById('bD');
+    bD.addEventListener('pointerdown', function (e) { e.preventDefault(); drsHeld = true; });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+        bD.addEventListener(ev, function () { drsHeld = false; });
+    });
+
+    document.getElementById('bS').addEventListener('click', startGame);
+
+    requestAnimationFrame(loop);
+})();
+</script>
+"""
+
+
+# =========================================================
+# PIT LANE ARCADE — PAGES + SIDEBAR MENU
+# =========================================================
+
+def tetris_page():
+
+    st.title("🧱 Pit Stop Tetris")
+
+    # same game as before, just with bigger blocks now that it has a page
+
+    components.html(
+        TETRIS_HTML.replace("this.cell = 16;", "this.cell = 26;"),
+        height=740,
+        scrolling=False
+    )
+
+    back_to_home_button()
+
+
+def reaction_page():
+
+    st.title("🚦 Reaction Lights")
+
+    st.write(
+        "Five lights. Lights out. Don't jump the start — and be quicker "
+        "than the guy on the front row!"
+    )
+
+    components.html(REACTION_HTML, height=600, scrolling=False)
+
+    back_to_home_button()
+
+
+def overtake_page():
+
+    st.title("🏁 Overtake Challenge")
+
+    st.write(
+        "You've qualified dead last. Weave through the field from P20 "
+        "to P1 — one wrong move and it's a DNF."
+    )
+
+    components.html(OVERTAKE_HTML, height=830, scrolling=False)
+
+    back_to_home_button()
+
+
+ARCADE_GAMES = [
+    ("🧱 Pit Stop Tetris", "tetris"),
+    ("🚦 Reaction Lights", "reaction"),
+    ("🏁 Overtake Challenge", "overtake"),
+    ("🔢 Guess the Number", "guess"),
+]
+
+
+def open_arcade_game(page):
+
+    if page == "guess":
+        st.session_state.gtn_stage = "setup"
+
+    st.session_state.page = page
+
+
+def render_arcade_sidebar():
+
+    with st.sidebar:
+
+        st.markdown(
+            '<div style="color:#e10600; font-weight:800; '
+            'text-transform:uppercase; letter-spacing:1px; '
+            'font-size:15px; margin-bottom:8px;">🎮 Pit Lane Arcade</div>',
+            unsafe_allow_html=True
+        )
+
+        for label, page in ARCADE_GAMES:
+
+            st.button(
+                label,
+                key=f"arcade_{page}",
+                use_container_width=True,
+                on_click=open_arcade_game,
+                args=(page,)
+            )
+
+
+# =========================================================
 # PAGE ROUTER
 # =========================================================
 
@@ -2576,6 +3248,11 @@ PAGES = {
     "quiz": quiz_page,
     "quiz_results": quiz_results_page,
     "guess": guess_page,
+    "tetris": tetris_page,
+    "reaction": reaction_page,
+    "overtake": overtake_page,
 }
+
+render_arcade_sidebar()
 
 PAGES.get(st.session_state.page, home_page)()
