@@ -1,8 +1,14 @@
 import streamlit as st
 import streamlit.components.v1 as components
+import csv
 import html
+import io
+import json
 import math
+import os
 import random
+import time
+from datetime import date, datetime
 
 # =========================================================
 # PAGE SETUP
@@ -11,11 +17,12 @@ import random
 st.set_page_config(
     page_title="F1 Student Hub",
     page_icon="🏎️",
-    layout="centered"
+    layout="centered",
+    initial_sidebar_state="collapsed"
 )
 
 # =========================================================
-# F1 BACKGROUND
+# F1 BACKGROUND + ALL STYLES
 # =========================================================
 
 st.markdown("""
@@ -630,7 +637,7 @@ h1, h2, h3 {
     box-shadow: 0 0 0 2px rgba(225, 6, 0, 0.25) !important;
 }
 
-/* SIDEBAR (TETRIS PIT-STOP PANEL) */
+/* SIDEBAR (PIT LANE ARCADE PANEL) */
 
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, #141414 0%, #0a0a0a 100%);
@@ -754,6 +761,185 @@ h1, h2, h3 {
     padding: 0 12px;
 }
 
+
+/* =========================================================
+   NEW: ARCADE DRAWER (small red ">" + smooth slide)
+   ========================================================= */
+
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"] button {
+    background: linear-gradient(135deg, #ff2200, #b80500) !important;
+    color: #fff !important;
+    border: 1px solid #ff5c48 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 0 14px rgba(225, 6, 0, 0.6);
+    animation: none !important;
+}
+
+[data-testid="stSidebar"] {
+    transition:
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* =========================================================
+   NEW: TINY EMOJI BUTTONS (top right, task buttons, etc.)
+   ========================================================= */
+
+[class*="st-key-top_"] button,
+[class*="st-key-mini_"] button,
+[data-testid="stPopover"] button {
+    min-height: 42px !important;
+    width: 46px !important;
+    padding: 0 !important;
+    font-size: 20px !important;
+    border-radius: 12px !important;
+    animation: none !important;
+    background: linear-gradient(135deg, #ff2200, #b80500) !important;
+    border: 2px solid #ff5c48 !important;
+    color: #fff !important;
+}
+
+[class*="st-key-top_"] button::after,
+[class*="st-key-mini_"] button::after {
+    display: none !important;
+}
+
+[class*="st-key-top_"] {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* =========================================================
+   NEW: RECORD-A-TRANSACTION SLIDE-OUT PANEL
+   ========================================================= */
+
+@keyframes slideOut {
+    from {
+        opacity: 0;
+        transform: translateX(90px) scaleY(0.55);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.st-key-card_record {
+    transform-origin: top right;
+    animation: slideOut 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    border-color: rgba(255, 210, 74, 0.55) !important;
+}
+
+/* =========================================================
+   NEW: PIT WALL (MONEY DASHBOARD)
+   ========================================================= */
+
+.mm-board {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mm-tile {
+    flex: 1 1 130px;
+    background: #0b0b0b;
+    border: 1px solid rgba(225, 6, 0, 0.5);
+    border-left: 5px solid #e10600;
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+
+.mm-tile small {
+    display: block;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+.mm-tile b {
+    display: block;
+    font-size: 21px;
+    font-weight: 900;
+    margin-top: 2px;
+    font-family: "Courier New", monospace;
+}
+
+.mm-tile.in { border-left-color: #35d94a; }
+.mm-tile.in b { color: #7dffa0; }
+.mm-tile.out { border-left-color: #e10600; }
+.mm-tile.out b { color: #ff7a6b; }
+.mm-tile.bal { border-left-color: #ffd24a; }
+.mm-tile.bal b { color: #ffd24a; }
+.mm-tile.neg b { color: #ff3b1f; }
+
+.fuel {
+    height: 12px;
+    margin-top: 10px;
+    border-radius: 7px;
+    background: #1c1c1c;
+    border: 1px solid #333;
+    overflow: hidden;
+}
+
+.fuel > div {
+    height: 100%;
+    background: linear-gradient(90deg, #6e0300, #e10600 55%, #ffd24a);
+    transition: width 0.6s ease;
+}
+
+.fuel-lbl {
+    font-size: 11px;
+    opacity: 0.75;
+    letter-spacing: 1px;
+    margin-top: 4px;
+    text-transform: uppercase;
+}
+
+/* TRANSACTION + TASK ROWS */
+
+.tx-row,
+.todo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    font-weight: 600;
+    border-left: 5px solid #e10600;
+}
+
+.tx-row.in { border-left-color: #35d94a; }
+
+.tx-row .amt {
+    font-family: "Courier New", monospace;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.tx-row.in .amt { color: #7dffa0; }
+.tx-row.out .amt { color: #ff7a6b; }
+
+.tx-row small {
+    display: block;
+    opacity: 0.65;
+    font-weight: 500;
+}
+
+.todo-row.done {
+    border-left-color: #35d94a;
+    background: rgba(53, 217, 74, 0.10);
+}
+
+.todo-row.done span {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
 </style>
 
 <div class="f1-racing-stripes"></div>
@@ -815,9 +1001,6 @@ FUN_FACTS = [
     "Monaco-born Charles Leclerc took his first F1 pole position "
     "at the 2019 Bahrain Grand Prix.",
 ]
-
-if "fun_fact_index" not in st.session_state:
-    st.session_state.fun_fact_index = random.randrange(len(FUN_FACTS))
 
 
 # =========================================================
@@ -1422,26 +1605,89 @@ def section_label(text):
 
 
 # =========================================================
-# HOME PAGE
+# HOME PAGE (rotating fun facts, emoji buttons top right)
 # =========================================================
 
-def new_fun_fact():
+FACT_ROTATOR_HTML = """
+<div style="font-family:Arial,sans-serif; color:#fff; padding:18px 22px;
+     border-radius:16px; border:1px solid rgba(225,6,0,.35);
+     background:linear-gradient(160deg,rgba(30,30,30,.9),rgba(10,10,10,.95));
+     box-shadow:0 10px 24px rgba(0,0,0,.45); position:relative; overflow:hidden;">
 
-    other_facts = [
-        i for i in range(len(FUN_FACTS))
-        if i != st.session_state.fun_fact_index
-    ]
+  <div style="position:absolute; top:0; left:0; width:100%; height:4px;
+       background:linear-gradient(90deg,#e10600,#fff,#e10600);"></div>
 
-    st.session_state.fun_fact_index = random.choice(other_facts)
+  <div style="letter-spacing:2px; opacity:.75; text-transform:uppercase;
+       font-size:12px; color:#e10600; font-weight:800; margin-top:4px;">
+      🏎️ F1 Driver Fun Fact
+  </div>
+
+  <div id="fact" style="font-size:16px; margin-top:8px; min-height:48px;
+       transition:opacity .6s ease;"></div>
+
+  <div style="height:3px; margin-top:10px; background:#222;
+       border-radius:2px; overflow:hidden;">
+    <div id="bar" style="height:100%; width:0; background:#e10600;"></div>
+  </div>
+</div>
+
+<script>
+const FACTS = __FACTS__;
+const EVERY = 6000;
+let i = Math.floor(Math.random() * FACTS.length);
+const el = document.getElementById('fact');
+const bar = document.getElementById('bar');
+
+function nextFact() {
+    el.style.opacity = 0;
+    setTimeout(function () {
+        el.textContent = FACTS[i];
+        i = (i + 1) % FACTS.length;
+        el.style.opacity = 1;
+        bar.style.transition = 'none';
+        bar.style.width = '0';
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                bar.style.transition = 'width ' + (EVERY - 700) + 'ms linear';
+                bar.style.width = '100%';
+            });
+        });
+    }, 600);
+}
+
+nextFact();
+setInterval(nextFact, EVERY);
+</script>
+"""
 
 
 def home_page():
 
+    # small emoji-only shortcuts, top right
+
+    _, top1, top2 = st.columns([12, 1, 1])
+
+    top1.button(
+        "🧮",
+        key="top_calc",
+        on_click=goto_page,
+        args=("calculator",),
+        help="Calculator"
+    )
+
+    top2.button(
+        "👤",
+        key="top_profile",
+        on_click=goto_page,
+        args=("profile",),
+        help="My Profile"
+    )
+
     st.title("🏎️ F1 Student Hub")
 
     st.write(
-        "Your F1-themed student website for quizzes, "
-        "calculations, grades and your profile. Games live in the Pit Lane Arcade."
+        "Your F1-themed student website for quizzes, grades, tasks and "
+        "money. Open the Pit Lane Arcade with the **>** at the top left."
     )
 
     st.divider()
@@ -1460,10 +1706,10 @@ def home_page():
         )
 
         st.button(
-            "🧮 Calculator",
+            "✅ To Do List",
             use_container_width=True,
             on_click=goto_page,
-            args=("calculator",)
+            args=("todo",)
         )
 
     with col2:
@@ -1476,36 +1722,17 @@ def home_page():
         )
 
         st.button(
-            "👤 My Profile",
+            "💰 Student Money Manager",
             use_container_width=True,
             on_click=goto_page,
-            args=("profile",)
+            args=("money",)
         )
 
     st.markdown('<div class="f1-flag-divider"></div>', unsafe_allow_html=True)
 
-    fact = FUN_FACTS[st.session_state.fun_fact_index]
-
-    st.markdown(
-        f"""
-        <div class="f1-card">
-            <div style="letter-spacing:2px; opacity:0.75;
-                 text-transform:uppercase; font-size:12px;
-                 color:#e10600; font-weight:800;">
-                🏎️ F1 Driver Fun Fact
-            </div>
-            <div style="font-size:16px; margin-top:8px;">
-                {fact}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.button(
-        "🎲 New Fact",
-        use_container_width=True,
-        on_click=new_fun_fact
+    components.html(
+        FACT_ROTATOR_HTML.replace("__FACTS__", json.dumps(FUN_FACTS)),
+        height=140
     )
 
 
@@ -2543,6 +2770,958 @@ def guess_page():
 
 
 # =========================================================
+# TO DO LIST — "RACE TASKS"
+# =========================================================
+
+ss = st.session_state
+
+
+def add_task():
+
+    text = ss.get("todo_in", "").strip()
+
+    if text:
+        ss.todos.append({"id": ss.todo_next, "text": text, "done": False})
+        ss.todo_next += 1
+
+    ss.todo_in = ""
+
+
+def toggle_task(task_id):
+
+    for task in ss.todos:
+        if task["id"] == task_id:
+            task["done"] = not task["done"]
+
+
+def delete_task(task_id):
+
+    ss.todos = [t for t in ss.todos if t["id"] != task_id]
+
+
+def todo_page():
+
+    ss.setdefault("todos", [])
+    ss.setdefault("todo_next", 1)
+
+    st.title("✅ Race Tasks")
+
+    with st.expander("➕ Add a task"):
+
+        st.text_input(
+            "What needs to be done?",
+            key="todo_in",
+            placeholder="e.g. Finish maths homework"
+        )
+
+        st.button(
+            "🏁 Add task",
+            key="todo_add",
+            on_click=add_task,
+            use_container_width=True
+        )
+
+    with card("todo"):
+
+        section_label("🚦 Your tasks")
+
+        if not ss.todos:
+            st.caption("The grid is empty — add your first task above.")
+
+        for task in ss.todos:
+
+            c1, c2, c3 = st.columns([10, 1, 1], vertical_alignment="center")
+
+            row_class = "todo-row done" if task["done"] else "todo-row"
+            icon = "🏁" if task["done"] else "🔧"
+
+            c1.markdown(
+                f'<div class="{row_class}">'
+                f'<span>{icon} {html.escape(task["text"])}</span></div>',
+                unsafe_allow_html=True
+            )
+
+            c2.button(
+                "↩️" if task["done"] else "✔️",
+                key=f"mini_ok_{task['id']}",
+                on_click=toggle_task,
+                args=(task["id"],),
+                help="Mark done / undo"
+            )
+
+            c3.button(
+                "🗑️",
+                key=f"mini_del_{task['id']}",
+                on_click=delete_task,
+                args=(task["id"],),
+                help="Delete task"
+            )
+
+        total = len(ss.todos)
+        done = sum(1 for t in ss.todos if t["done"])
+
+        st.markdown('<div class="f1-flag-divider"></div>', unsafe_allow_html=True)
+
+        st.progress(done / total if total else 0.0)
+
+        st.markdown(f"**🏁 {done} out of {total} tasks done**")
+
+        if total and done == total:
+            st.success("🏆 Chequered flag — every task is done!")
+
+    back_to_home_button()
+
+
+# =========================================================
+# STUDENT MONEY MANAGER — "PIT WALL"
+# =========================================================
+
+DATA_FILE = "student_money_data.csv"
+CSV_COLUMNS = ["Date", "Type", "Category", "Description", "Amount (IDR)"]
+
+# code: (symbol, IDR per 1 unit, number-input step, decimals)
+# Rates are fixed approximations. Everything is stored in IDR.
+CURRENCIES = {
+    "IDR": ("Rp", 1, 5_000, 0),
+    "USD": ("$", 16500, 1, 2),
+    "EUR": ("€", 18000, 1, 2),
+    "GBP": ("£", 21000, 1, 2),
+    "JPY": ("¥", 110, 100, 0),
+    "SGD": ("S$", 12500, 1, 2),
+    "MYR": ("RM", 3700, 5, 2),
+    "AUD": ("A$", 10800, 1, 2),
+}
+
+EXPENSE_CATEGORIES = {
+    "Food": "🍔",
+    "Transportation": "🚌",
+    "School Supplies": "✏️",
+    "Shopping": "🛍️",
+    "Others": "📦",
+}
+
+
+def load_transactions():
+
+    rows = []
+
+    if os.path.exists(DATA_FILE):
+
+        try:
+
+            with open(DATA_FILE, newline="", encoding="utf-8-sig") as f:
+
+                for i, r in enumerate(csv.DictReader(f), start=1):
+
+                    rows.append({
+                        "id": i,
+                        "date": r["Date"],
+                        "type": r["Type"],
+                        "cat": r["Category"],
+                        "desc": r["Description"],
+                        "amt": float(r["Amount (IDR)"])
+                    })
+
+        except Exception:
+            rows = []
+
+    return rows
+
+
+def init_money_state():
+
+    if "mm_tx" not in ss:
+
+        ss.mm_tx = load_transactions()
+        ss.mm_next = max([t["id"] for t in ss.mm_tx], default=0) + 1
+        ss.mm_cur = "IDR"
+        ss.mm_open = False
+        ss.mm_msg = None
+        ss.mm_saved = [dict(t) for t in ss.mm_tx]
+        ss.mm_saved_at = None
+
+
+def money(idr):
+
+    symbol, rate, _, decimals = CURRENCIES[ss.mm_cur]
+
+    text = f"{idr / rate:,.{decimals}f}"
+
+    if ss.mm_cur == "IDR":
+        text = text.replace(",", ".")
+
+    return f"{symbol} {text}"
+
+
+def money_totals():
+
+    allowance = sum(t["amt"] for t in ss.mm_tx if t["type"] == "Allowance")
+    expenses = sum(t["amt"] for t in ss.mm_tx if t["type"] == "Expense")
+
+    return allowance, expenses, allowance - expenses
+
+
+def toggle_record_panel():
+
+    ss.mm_open = not ss.mm_open
+    ss.mm_msg = None
+
+
+def save_transaction(kind):
+
+    p = "a" if kind == "Allowance" else "e"
+    cur = ss.mm_cur
+    rate = CURRENCIES[cur][1]
+
+    text = ss.get(f"mm_{p}_txt", "").strip()
+    amount = ss.get(f"mm_{p}_amt_{cur}", 0.0) or 0.0
+    when = ss.get(f"mm_{p}_date", date.today())
+
+    category = (
+        ss.get("mm_e_cat", "Others") if kind == "Expense" else "Allowance"
+    )
+
+    if not text or amount <= 0:
+
+        ss.mm_msg = ("warn", "Fill everything in and enter an amount above 0.")
+        return
+
+    amount_idr = round(amount * rate, 2)
+
+    ss.mm_tx.append({
+        "id": ss.mm_next,
+        "date": when.isoformat(),
+        "type": kind,
+        "cat": category,
+        "desc": text,
+        "amt": amount_idr
+    })
+
+    ss.mm_next += 1
+
+    ss[f"mm_{p}_txt"] = ""
+    ss[f"mm_{p}_amt_{cur}"] = 0.0
+
+    ss.mm_msg = ("ok", f"{kind} saved: {text} — {money(amount_idr)}")
+
+
+def delete_transaction():
+
+    tx_id = ss.get("mm_del")
+
+    ss.mm_tx = [t for t in ss.mm_tx if t["id"] != tx_id]
+
+    ss.pop("mm_del", None)
+    ss.mm_msg = None
+
+
+def money_dashboard():
+
+    allowance, expenses, balance = money_totals()
+
+    fuel = max(0, min(100, balance / allowance * 100)) if allowance > 0 else 0
+    negative = " neg" if balance < 0 else ""
+
+    st.markdown(
+        f"""
+        <div class="mm-board">
+            <div class="mm-tile in">
+                <small>⛽ Total Allowance</small>
+                <b>{money(allowance)}</b>
+            </div>
+            <div class="mm-tile out">
+                <small>🔧 Total Expenses</small>
+                <b>{money(expenses)}</b>
+            </div>
+            <div class="mm-tile bal{negative}">
+                <small>🏁 Remaining Balance</small>
+                <b>{money(balance)}</b>
+            </div>
+        </div>
+        <div class="fuel"><div style="width:{fuel:.0f}%"></div></div>
+        <div class="fuel-lbl">Fuel left: {fuel:.0f}%</div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def record_panel():
+
+    cur = ss.mm_cur
+    symbol, _, step, decimals = CURRENCIES[cur]
+    amount_format = f"%.{decimals}f"
+
+    with card("record"):
+
+        section_label("🧾 Record a transaction")
+
+        mode = st.radio(
+            "Type",
+            ["Add Allowance", "Add Expense"],
+            horizontal=True,
+            key="mm_mode",
+            label_visibility="collapsed"
+        )
+
+        if ss.mm_msg:
+
+            show = st.success if ss.mm_msg[0] == "ok" else st.warning
+            show(ss.mm_msg[1])
+
+        if mode == "Add Allowance":
+
+            st.text_input(
+                "Where did the allowance come from?",
+                key="mm_a_txt",
+                placeholder="e.g. Mom, Dad, part-time job"
+            )
+
+            if ss.get("mm_a_txt", "").strip():
+
+                st.number_input(
+                    f"How much did you get? ({symbol})",
+                    min_value=0.0,
+                    step=float(step),
+                    format=amount_format,
+                    key=f"mm_a_amt_{cur}"
+                )
+
+                st.date_input(
+                    "When did you get it?",
+                    value=date.today(),
+                    key="mm_a_date"
+                )
+
+                st.button(
+                    "💾 Save allowance",
+                    key="mm_save_a",
+                    on_click=save_transaction,
+                    args=("Allowance",),
+                    use_container_width=True
+                )
+
+            else:
+
+                st.caption("Type a source and press Enter to continue.")
+
+        else:
+
+            st.text_input(
+                "What did you spend the money on?",
+                key="mm_e_txt",
+                placeholder="e.g. Lunch at the canteen"
+            )
+
+            if ss.get("mm_e_txt", "").strip():
+
+                st.selectbox(
+                    "Expense category",
+                    list(EXPENSE_CATEGORIES),
+                    key="mm_e_cat",
+                    format_func=lambda c: f"{EXPENSE_CATEGORIES[c]} {c}"
+                )
+
+                st.number_input(
+                    f"How much did you spend? ({symbol})",
+                    min_value=0.0,
+                    step=float(step),
+                    format=amount_format,
+                    key=f"mm_e_amt_{cur}"
+                )
+
+                st.date_input(
+                    "When did you spend it?",
+                    value=date.today(),
+                    key="mm_e_date"
+                )
+
+                st.button(
+                    "💾 Save expenses",
+                    key="mm_save_e",
+                    on_click=save_transaction,
+                    args=("Expense",),
+                    use_container_width=True
+                )
+
+            else:
+
+                st.caption("Type what you bought and press Enter to continue.")
+
+
+def history_card():
+
+    with card("history"):
+
+        section_label("🕐 Transaction History")
+
+        if not ss.mm_tx:
+            st.caption("No laps yet — record your first transaction.")
+            return
+
+        rows = []
+
+        for t in sorted(ss.mm_tx, key=lambda t: (t["date"], t["id"]), reverse=True):
+
+            income = t["type"] == "Allowance"
+
+            icon = "⛽" if income else EXPENSE_CATEGORIES.get(t["cat"], "📦")
+            sign = "+" if income else "−"
+
+            rows.append(
+                f'<div class="tx-row {"in" if income else "out"}">'
+                f'<span>{icon} {html.escape(t["desc"])}'
+                f'<small>{html.escape(t["cat"])} · {t["date"]}</small></span>'
+                f'<span class="amt">{sign}{money(t["amt"])}</span>'
+                f'</div>'
+            )
+
+        st.markdown("".join(rows), unsafe_allow_html=True)
+
+
+def delete_card():
+
+    with card("delete"):
+
+        section_label("🗑️ Remove a wrong transaction")
+
+        if not ss.mm_tx:
+            st.caption("Nothing to remove yet.")
+            return
+
+        by_id = {t["id"]: t for t in ss.mm_tx}
+
+        st.selectbox(
+            "Pick the transaction",
+            list(by_id),
+            key="mm_del",
+            format_func=lambda i: (
+                f'{by_id[i]["date"]} · {by_id[i]["desc"]} · '
+                f'{money(by_id[i]["amt"])}'
+            )
+        )
+
+        st.button(
+            "🗑️ Delete selected transaction",
+            key="mm_del_btn",
+            on_click=delete_transaction,
+            use_container_width=True
+        )
+
+
+def csv_bytes(rows):
+
+    # plain-CSV fallback (only used if the Excel export ever fails)
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+
+    writer.writerow(CSV_COLUMNS)
+
+    for t in sorted(rows, key=lambda t: (t["date"], t["id"])):
+        writer.writerow([t["date"], t["type"], t["cat"], t["desc"], t["amt"]])
+
+    # utf-8-sig adds a BOM so Excel opens it correctly
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+def excel_bytes(rows):
+    """
+    A real, neatly laid-out .xlsx workbook built with only the Python
+    standard library (no openpyxl needed), so it works on any install.
+
+    Sheet 1 "Pit Wall Data"  - every transaction, F1 styled, auto-fitted
+    Sheet 2 "Race Summary"   - totals + spending per category
+    """
+
+    import zipfile
+    from xml.sax.saxutils import escape
+
+    RED, WHITE, BLACK = "E10600", "FFFFFF", "0B0B0B"
+    DARK, DARKER, BORDER = "1A1A1A", "141414", "444444"
+    GREEN, SALMON, GOLD, GREY = "7DFFA0", "FF7A6B", "FFD24A", "BBBBBB"
+
+    # ---------- tiny style registry ----------
+
+    fonts, fills, xfs = [], [None, "gray125"], []
+
+    def reg(lst, item):
+        if item not in lst:
+            lst.append(item)
+        return lst.index(item)
+
+    reg(fonts, ("Arial", 10, False, False, WHITE))
+
+    def style(color=WHITE, size=10, bold=False, italic=False, name="Arial",
+              bg=None, border=False, fmt=0, h="left", indent=0):
+        f = reg(fonts, (name, size, bold, italic, color))
+        fl = reg(fills, bg) if bg else 0
+        return reg(xfs, (f, fl, 1 if border else 0, fmt, h, indent))
+
+    reg(xfs, (0, 0, 0, 0, "left", 0))          # default style 0
+
+    DATEFMT, MONEYFMT, PCTFMT = 164, 4, 9      # 4 = #,##0.00 ; 9 = 0%
+
+    # ---------- sheet model ----------
+
+    def col_letter(n):
+        s = ""
+        while n:
+            n, r = divmod(n - 1, 26)
+            s = chr(65 + r) + s
+        return s
+
+    class Sheet:
+        def __init__(self, name, tab):
+            self.name, self.tab = name, tab
+            self.cells, self.heights, self.widths = {}, {}, {}
+            self.merges, self.freeze, self.filter = [], None, None
+
+        def put(self, r, c, value, st, formula=None):
+            self.cells[(r, c)] = (value, st, formula)
+
+        def xml(self, selected):
+            out = [
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/'
+                'spreadsheetml/2006/main">'
+                f'<sheetPr><tabColor rgb="FF{self.tab}"/></sheetPr>'
+                '<sheetViews><sheetView showGridLines="0" workbookViewId="0"'
+                + (' tabSelected="1"' if selected else '') + '>'
+            ]
+            if self.freeze:
+                out.append(
+                    f'<pane ySplit="{self.freeze - 1}" '
+                    f'topLeftCell="A{self.freeze}" activePane="bottomLeft" '
+                    'state="frozen"/>'
+                )
+            out.append('</sheetView></sheetViews>'
+                       '<sheetFormatPr defaultRowHeight="18"/><cols>')
+            for c in sorted(self.widths):
+                out.append(
+                    f'<col min="{c}" max="{c}" width="{self.widths[c]}" '
+                    'customWidth="1"/>'
+                )
+            out.append('</cols><sheetData>')
+
+            for r in sorted({r for r, _ in self.cells} | set(self.heights)):
+                ht = self.heights.get(r)
+                out.append(
+                    f'<row r="{r}"'
+                    + (f' ht="{ht}" customHeight="1"' if ht else '') + '>'
+                )
+                for c in sorted(c for rr, c in self.cells if rr == r):
+                    v, st, f = self.cells[(r, c)]
+                    ref = f"{col_letter(c)}{r}"
+                    if v is None and f is None:
+                        out.append(f'<c r="{ref}" s="{st}"/>')
+                    elif f is not None:
+                        out.append(
+                            f'<c r="{ref}" s="{st}"><f>{escape(f)}</f>'
+                            f'<v>{v}</v></c>'
+                        )
+                    elif isinstance(v, (int, float)):
+                        out.append(f'<c r="{ref}" s="{st}"><v>{v}</v></c>')
+                    else:
+                        text = "".join(
+                            ch for ch in str(v) if ch >= " " or ch in "\t\n"
+                        )
+                        out.append(
+                            f'<c r="{ref}" s="{st}" t="inlineStr"><is>'
+                            f'<t xml:space="preserve">{escape(text)}</t>'
+                            '</is></c>'
+                        )
+                out.append('</row>')
+
+            out.append('</sheetData>')
+            if self.filter:
+                out.append(f'<autoFilter ref="{self.filter}"/>')
+            if self.merges:
+                out.append(f'<mergeCells count="{len(self.merges)}">')
+                out += [f'<mergeCell ref="{m}"/>' for m in self.merges]
+                out.append('</mergeCells>')
+            out.append('</worksheet>')
+            return "".join(out)
+
+    def banner(sh, last_col, title, subtitle=None):
+        """chequered strip + black title bar + red accent line (rows 1-4)"""
+        sh.heights[1] = 10
+        for c in range(1, last_col + 1):
+            sh.put(1, c, None, style(bg=WHITE if c % 2 else BLACK))
+        sh.put(2, 1, title, style(size=20, bold=True, bg=BLACK, indent=1))
+        sh.heights[2] = 38
+        sh.put(3, 1, subtitle or "",
+               style(color=GREY, italic=True, bg=BLACK, indent=1))
+        sh.heights[3] = 20
+        for r in (2, 3):
+            for c in range(2, last_col + 1):
+                sh.put(r, c, None, style(bg=BLACK))
+            sh.merges.append(f"A{r}:{col_letter(last_col)}{r}")
+        sh.heights[4] = 5
+        for c in range(1, last_col + 1):
+            sh.put(4, c, None, style(bg=RED))
+
+    # ---------- sheet 1: all transactions ----------
+
+    ordered = sorted(rows, key=lambda t: (t["date"], t["id"]))
+
+    ws = Sheet("Pit Wall Data", RED)
+
+    banner(
+        ws, 6, "F1 STUDENT HUB  ·  PIT WALL",
+        f"Money report · generated {datetime.now():%d %b %Y, %H:%M} "
+        "· all amounts in IDR"
+    )
+
+    headers = ["Lap", "Date", "Type", "Category", "Description", "Amount (IDR)"]
+    aligns = ["center", "center", "center", "left", "left", "right"]
+
+    for c, text in enumerate(headers, start=1):
+        ws.put(5, c, text, style(size=11, bold=True, bg=RED, border=True,
+                                 h=aligns[c - 1], indent=0 if c < 4 else 1))
+    ws.heights[5] = 28
+
+    first = 6
+
+    for n, t in enumerate(ordered, start=1):
+
+        r = first + n - 1
+        income = t["type"] == "Allowance"
+        band = DARK if n % 2 else DARKER
+        accent = GREEN if income else SALMON
+
+        try:
+            serial = (date.fromisoformat(t["date"]) - date(1899, 12, 30)).days
+        except Exception:
+            serial = t["date"]
+
+        base = dict(bg=band, border=True)
+
+        ws.put(r, 1, n, style(**base, h="center"))
+        ws.put(r, 2, serial,
+               style(**base, h="center", fmt=DATEFMT if isinstance(serial, int) else 0))
+        ws.put(r, 3, t["type"], style(**base, h="center", bold=True, color=accent))
+        ws.put(r, 4, t["cat"], style(**base, indent=1))
+        ws.put(r, 5, t["desc"], style(**base, indent=1))
+        ws.put(r, 6, float(t["amt"]),
+               style(**base, h="right", bold=True, color=accent,
+                     name="Consolas", fmt=MONEYFMT, indent=1))
+        ws.heights[r] = 22
+
+    if not ordered:
+        ws.put(first, 1, "No transactions yet — record your first lap!",
+               style(color=GREY, italic=True, bg=DARK, indent=1))
+        for c in range(2, 7):
+            ws.put(first, c, None, style(bg=DARK))
+        ws.merges.append("A6:F6")
+        ws.heights[first] = 24
+
+    last = first + max(len(ordered), 1) - 1
+
+    # auto-fit the columns to what is actually in them
+    longest = lambda k: max([len(str(t[k])) for t in ordered] + [0])
+    ws.widths = {
+        1: 7,
+        2: 14,
+        3: 14,
+        4: max(16, min(28, longest("cat") + 6)),
+        5: max(30, min(60, longest("desc") + 6)),
+        6: 22,
+    }
+
+    ws.freeze = first
+    if ordered:
+        ws.filter = f"A5:F{last}"
+
+    # ---------- sheet 2: summary ----------
+
+    sm = Sheet("Race Summary", GOLD)
+
+    allowance = sum(t["amt"] for t in ordered if t["type"] == "Allowance")
+    expenses = sum(t["amt"] for t in ordered if t["type"] == "Expense")
+    balance = allowance - expenses
+    fuel = max(0, min(1, balance / allowance)) if allowance > 0 else 0
+
+    banner(sm, 3, "RACE SUMMARY", "Totals for every transaction · IDR")
+
+    types = f"'Pit Wall Data'!$C${first}:$C${last}"
+    amts = f"'Pit Wall Data'!$F${first}:$F${last}"
+    cats = f"'Pit Wall Data'!$D${first}:$D${last}"
+
+    def line(r, label, value, formula, color, big=True, fmt=MONEYFMT):
+        sm.put(r, 2, label, style(size=12 if big else 11, bold=True,
+                                  bg=DARK, border=True, indent=1))
+        sm.put(r, 3, value, style(size=13 if big else 11, bold=True, color=color,
+                                  name="Consolas", bg=DARK, border=True,
+                                  h="right", fmt=fmt, indent=1), formula)
+        sm.heights[r] = 26 if big else 22
+
+    line(6, "Total Allowance", allowance,
+         f'SUMIF({types},"Allowance",{amts})', GREEN)
+    line(7, "Total Expenses", expenses,
+         f'SUMIF({types},"Expense",{amts})', SALMON)
+    line(8, "Remaining Balance", balance, "C6-C7",
+         GOLD if balance >= 0 else "FF3B1F")
+    line(9, "Fuel left", fuel, "IF(C6>0,MAX(0,MIN(1,C8/C6)),0)",
+         GOLD, big=False, fmt=PCTFMT)
+
+    sm.put(11, 2, "Expense category",
+           style(size=11, bold=True, bg=RED, border=True, indent=1))
+    sm.put(11, 3, "Spent (IDR)",
+           style(size=11, bold=True, bg=RED, border=True, h="right", indent=1))
+    sm.heights[11] = 26
+
+    r = 12
+    for cat, icon in EXPENSE_CATEGORIES.items():
+        spent = sum(t["amt"] for t in ordered
+                    if t["type"] == "Expense" and t["cat"] == cat)
+        line(r, f"{icon}  {cat}", spent,
+             f'SUMIFS({amts},{types},"Expense",{cats},"{cat}")',
+             SALMON, big=False)
+        r += 1
+
+    sm.widths = {1: 3, 2: 34, 3: 26}
+
+    # ---------- package as .xlsx (a zip of XML files) ----------
+
+    def font_xml(f):
+        name, size, bold, italic, color = f
+        return (
+            "<font>" + ("<b/>" if bold else "") + ("<i/>" if italic else "")
+            + f'<sz val="{size}"/><color rgb="FF{color}"/>'
+            f'<name val="{name}"/></font>'
+        )
+
+    def fill_xml(f):
+        if f is None:
+            return '<fill><patternFill patternType="none"/></fill>'
+        if f == "gray125":
+            return '<fill><patternFill patternType="gray125"/></fill>'
+        return (f'<fill><patternFill patternType="solid"><fgColor rgb="FF{f}"/>'
+                '<bgColor indexed="64"/></patternFill></fill>')
+
+    side = f'style="thin"><color rgb="FF{BORDER}"/>'
+    border_none = "<border><left/><right/><top/><bottom/><diagonal/></border>"
+    border_box = (
+        f"<border><left {side}</left><right {side}</right>"
+        f"<top {side}</top><bottom {side}</bottom><diagonal/></border>"
+    )
+
+    xf_xml = "".join(
+        f'<xf numFmtId="{nf}" fontId="{fo}" fillId="{fi}" borderId="{bo}" '
+        'applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" '
+        'applyAlignment="1">'
+        f'<alignment horizontal="{h}" vertical="center" indent="{ind}"/></xf>'
+        for fo, fi, bo, nf, h, ind in xfs
+    )
+
+    styles = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts>'
+        f'<fonts count="{len(fonts)}">{"".join(font_xml(f) for f in fonts)}</fonts>'
+        f'<fills count="{len(fills)}">{"".join(fill_xml(f) for f in fills)}</fills>'
+        f'<borders count="2">{border_none}{border_box}</borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        f'<cellXfs count="{len(xfs)}">{xf_xml}</cellXfs>'
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+        '</styleSheet>'
+    )
+
+    sheets = [ws, sm]
+
+    workbook = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+        + "".join(
+            f'<sheet name="{s.name}" sheetId="{i}" r:id="rId{i}"/>'
+            for i, s in enumerate(sheets, start=1)
+        )
+        + '</sheets><calcPr fullCalcOnLoad="1"/></workbook>'
+    )
+
+    wb_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + "".join(
+            f'<Relationship Id="rId{i}" Type="http://schemas.openxmlformats.org/'
+            f'officeDocument/2006/relationships/worksheet" '
+            f'Target="worksheets/sheet{i}.xml"/>'
+            for i in range(1, len(sheets) + 1)
+        )
+        + f'<Relationship Id="rId{len(sheets) + 1}" Type="http://schemas.openxmlformats.org/'
+        'officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        '</Relationships>'
+    )
+
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        + "".join(
+            f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="application/'
+            'vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            for i in range(1, len(sheets) + 1)
+        )
+        + '</Types>'
+    )
+
+    root_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
+    )
+
+    out = io.BytesIO()
+
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", content_types)
+        z.writestr("_rels/.rels", root_rels)
+        z.writestr("xl/workbook.xml", workbook)
+        z.writestr("xl/_rels/workbook.xml.rels", wb_rels)
+        z.writestr("xl/styles.xml", styles)
+        for i, s in enumerate(sheets, start=1):
+            z.writestr(f"xl/worksheets/sheet{i}.xml", s.xml(i == 1))
+
+    return out.getvalue()
+
+
+def export_file(rows):
+    """Returns (bytes, file name, mime type) - .xlsx when possible."""
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+
+    try:
+        return (
+            excel_bytes(rows),
+            f"F1_Pit_Wall_Money_{stamp}.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    except Exception:
+        return csv_bytes(rows), f"F1_Pit_Wall_Money_{stamp}.csv", "text/csv"
+
+
+_fragment = getattr(st, "fragment", None) or st.experimental_fragment
+
+
+@_fragment(run_every=60)
+def data_section():
+
+    # auto-save at most once a minute (this fragment re-runs every 60 s)
+
+    if ss.mm_saved_at is None or time.time() - ss.mm_saved_at >= 55:
+
+        ss.mm_saved = [dict(t) for t in ss.mm_tx]
+        ss.mm_saved_at = time.time()
+
+        try:
+            with open(DATA_FILE, "wb") as f:
+                f.write(csv_bytes(ss.mm_saved))
+        except Exception:
+            pass
+
+    with card("data"):
+
+        section_label("📁 Your Data")
+
+        stamp = datetime.fromtimestamp(ss.mm_saved_at).strftime("%H:%M:%S")
+
+        st.caption(f"💾 Auto-saved every minute · last save {stamp}")
+
+        if ss.mm_saved != ss.mm_tx:
+            st.caption("⏳ New changes will be saved at the next auto-save.")
+
+        if ss.mm_saved:
+
+            st.dataframe(
+                [
+                    {
+                        CSV_COLUMNS[0]: t["date"],
+                        CSV_COLUMNS[1]: t["type"],
+                        CSV_COLUMNS[2]: t["cat"],
+                        CSV_COLUMNS[3]: t["desc"],
+                        CSV_COLUMNS[4]: t["amt"],
+                    }
+                    for t in sorted(ss.mm_saved, key=lambda t: (t["date"], t["id"]))
+                ],
+                use_container_width=True,
+                hide_index=True
+            )
+
+        else:
+
+            st.caption("No saved data yet.")
+
+        # always export the live data, not the last auto-save
+        dl_data, dl_name, dl_mime = export_file(ss.mm_tx)
+
+        st.download_button(
+            "🏁 Download Excel (.xlsx)" if dl_name.endswith(".xlsx")
+            else "🏁 Download (.csv)",
+            data=dl_data,
+            file_name=dl_name,
+            mime=dl_mime,
+            use_container_width=True,
+            key="mm_dl"
+        )
+
+
+def money_page():
+
+    init_money_state()
+
+    st.title("💰 Student Money Manager")
+
+    left, middle, right = st.columns([1, 9, 1])
+
+    with left:
+
+        with st.popover("💱"):
+
+            codes = list(CURRENCIES)
+
+            ss.mm_cur = st.selectbox(
+                "Currency",
+                codes,
+                index=codes.index(ss.mm_cur),
+                format_func=lambda c: f"{c} — {CURRENCIES[c][0]}"
+            )
+
+            if ss.mm_cur != "IDR":
+                st.caption("Rates are approximate. Data is stored in IDR.")
+
+    with right:
+
+        st.button(
+            "🧾",
+            key="mini_rec",
+            on_click=toggle_record_panel,
+            help="Record a transaction"
+        )
+
+    with middle:
+
+        with card("dash"):
+
+            section_label("🏁 Money Dashboard")
+            money_dashboard()
+
+    if ss.mm_open:
+        record_panel()
+
+    history_card()
+    delete_card()
+    data_section()
+
+    back_to_home_button()
+
+
+# =========================================================
 # PIT LANE ARCADE — REACTION LIGHTS
 # =========================================================
 
@@ -3248,6 +4427,8 @@ PAGES = {
     "quiz": quiz_page,
     "quiz_results": quiz_results_page,
     "guess": guess_page,
+    "todo": todo_page,
+    "money": money_page,
     "tetris": tetris_page,
     "reaction": reaction_page,
     "overtake": overtake_page,
